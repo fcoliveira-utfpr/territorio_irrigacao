@@ -36,21 +36,83 @@ def curva_kc(n_dec: int, kc, fases) -> np.ndarray:
     return np.interp(meio, xs, ys)
 
 
-def balanco_ciclo(p: np.ndarray, etc: np.ndarray, cad: float) -> np.ndarray:
-    """ETr por decêndio (Thornthwaite e Mather), partindo de ARM = CAD."""
-    arm, neg = cad, 0.0
+def balanco_lote(p: np.ndarray, etc: np.ndarray, cad) -> np.ndarray:
+    """ETr (Thornthwaite e Mather) para várias séries de uma vez, partindo de ARM = CAD.
+
+    p, etc: (..., n) com o tempo no último eixo; cad: escalar ou array que faz broadcast com p[..., 0].
+    """
+    p, etc, cad = np.broadcast_arrays(np.asarray(p, float), np.asarray(etc, float),
+                                      np.asarray(cad, float)[..., None])
+    cad = np.maximum(cad[..., 0], 1.0)
+    arm = cad.copy()
+    neg = np.zeros_like(cad)
     etr = np.empty_like(etc)
-    for i in range(len(p)):
-        d = p[i] - etc[i]
-        if d < 0:
-            neg += d
-            novo = cad * np.exp(neg / cad)
-        else:
-            novo = min(cad, arm + d)
-            neg = cad * np.log(novo / cad) if novo < cad else 0.0
-        etr[i] = etc[i] if d >= 0 else p[i] + (arm - novo)
+    for i in range(p.shape[-1]):
+        d = p[..., i] - etc[..., i]
+        seco = d < 0
+        neg_s = neg + d
+        novo = np.where(seco, cad * np.exp(np.where(seco, neg_s, 0.0) / cad),
+                        np.minimum(cad, arm + d))
+        with np.errstate(divide="ignore"):
+            neg = np.where(seco, neg_s, np.where(novo < cad, cad * np.log(novo / cad), 0.0))
+        etr[..., i] = np.where(seco, p[..., i] + (arm - novo), etc[..., i])
         arm = novo
     return np.minimum(etr, etc)
+
+
+def balanco_ciclo(p: np.ndarray, etc: np.ndarray, cad: float) -> np.ndarray:
+    """ETr por decêndio (Thornthwaite e Mather), partindo de ARM = CAD."""
+    return balanco_lote(p, etc, cad)
+
+
+def janela_padrao(cult: dict) -> list[int]:
+    d_ini, d_fim = cult["semeadura_dec"]
+    return list(range(d_ini, d_fim + 1)) if d_ini <= d_fim else [*range(d_ini, 37), *range(1, d_fim + 1)]
+
+
+def etc_projeto_lote(dec: pd.DataFrame, cult: dict, cads, isna_lim: float,
+                     janela: list[int] | None = None) -> pd.DataFrame:
+    """Mesmo procedimento de etc_projeto_cultura, vetorizado para vários valores de CAD.
+
+    Retorna DataFrame indexado pela CAD com etc_proj_mm_dia, isna_min e n_criticos.
+    """
+    datas = pd.DatetimeIndex(dec.index)
+    ndias = dias_no_decendio(datas)
+    ndec_ano = decendio_do_ano(datas)
+    p_all = dec["pr"].to_numpy(float)
+    eto_all = dec["ET"].to_numpy(float)
+    cads = np.unique(np.asarray(cads, float))
+    n = max(1, round(cult["ciclo_dias"] / 10))
+    kc = curva_kc(n, cult["kc"], cult["fases_frac"])
+    janela = list(janela) if janela else janela_padrao(cult)
+
+    isna_med, etc_dia = [], []
+    for s in janela:
+        i0 = np.flatnonzero(ndec_ano == s)
+        i0 = i0[i0 + n <= len(p_all)]
+        if i0.size == 0:
+            continue
+        idx = i0[:, None] + np.arange(n)                   # (anos, n)
+        etc = kc * eto_all[idx]
+        etr = balanco_lote(p_all[idx][None], etc[None], cads[:, None])   # (K, anos, n)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            isna = np.where(etc[None] > 0, etr / etc[None], 1.0)
+        isna_med.append(np.median(isna, axis=1))            # (K, n)
+        etc_dia.append((etc / ndias[idx]).mean(axis=0))      # (n,)
+    if not isna_med:
+        raise ValueError("série curta para o ciclo")
+    im = np.stack(isna_med, axis=1)                          # (K, S, n)
+    ed = np.broadcast_to(np.stack(etc_dia)[None], im.shape)
+    crit = im < isna_lim
+    sem_crit = ~crit.any(axis=(1, 2))
+    if sem_crit.any():                                       # nenhum crítico: o de menor ISNA
+        flat = im.reshape(len(cads), -1)
+        m = np.zeros_like(flat, dtype=bool)
+        m[np.arange(len(cads)), flat.argmin(axis=1)] = True
+        crit = np.where(sem_crit[:, None, None], m.reshape(im.shape), crit)
+    etc_proj = np.where(crit, ed, -np.inf).max(axis=(1, 2))
+    return pd.DataFrame({"etc_proj_mm_dia": etc_proj, "isna_min": im.min(axis=(1, 2)),
+                         "n_criticos": crit.sum(axis=(1, 2))}, index=pd.Index(cads, name="cad_mm"))
 
 
 def etc_projeto_cultura(dec: pd.DataFrame, cult: dict, cad: float, isna_lim: float,
@@ -64,8 +126,7 @@ def etc_projeto_cultura(dec: pd.DataFrame, cult: dict, cad: float, isna_lim: flo
     n = max(1, round(cult["ciclo_dias"] / 10))
     kc = curva_kc(n, cult["kc"], cult["fases_frac"])
     if not janela:   # janela do município (ZARC); senão a janela padrão do config
-        d_ini, d_fim = cult["semeadura_dec"]
-        janela = range(d_ini, d_fim + 1) if d_ini <= d_fim else [*range(d_ini, 37), *range(1, d_fim + 1)]
+        janela = janela_padrao(cult)
 
     isna_reg, etc_reg = [], []          # (decêndio do ano, valor)
     for s in janela:

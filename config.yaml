@@ -1,7 +1,7 @@
 # Replicação do Cap. 7 (Dourado Neto et al., GPP/Esalq) para o Paraná
 # Valores marcados [CONFIRMAR] não estão no capítulo e precisam de fonte ou entram na sensibilidade.
 
-gee_projeto: mapbiomas-brazil
+gee_projeto: fcoliveira
 
 area_estudo:
   uf: PR

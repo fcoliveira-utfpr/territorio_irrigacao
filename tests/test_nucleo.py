@@ -82,3 +82,18 @@ def test_dem_acm_ana_igual_acumulado():
 
 def test_cad_m3m3():
     assert abs(demanda.cad_mm(0.12, 50) - 60.0) < 1e-9
+
+
+def test_etc_projeto_lote_igual_ao_escalar():
+    rng = np.random.default_rng(1)
+    idx = pd.date_range("1995-01-01", "2004-12-31", freq="D")
+    d = pd.DataFrame({"pr": rng.gamma(0.5, 8.0, len(idx)), "ET": rng.uniform(2, 6, len(idx))}, index=idx)
+    ini = d.index.to_period("M").to_timestamp() + pd.to_timedelta(np.minimum((d.index.day - 1) // 10, 2) * 10, "D")
+    dec = d.groupby(ini).sum()
+    cult = {"ciclo_dias": 120, "kc": [0.4, 1.15, 0.5], "fases_frac": [0.2, 0.5, 0.3], "semeadura_dec": [28, 33]}
+    cads = [20.0, 45.0, 90.0]
+    lote = demanda.etc_projeto_lote(dec, cult, cads, 0.8, janela=[30, 31, 34])
+    for c in cads:
+        r = demanda.etc_projeto_cultura(dec, cult, c, 0.8, janela=[30, 31, 34])
+        assert abs(lote.loc[c, "etc_proj_mm_dia"] - r["etc_proj_mm_dia"]) < 1e-9
+        assert abs(lote.loc[c, "isna_min"] - r["isna_min"]) < 1e-9
