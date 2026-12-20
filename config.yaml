@@ -26,7 +26,7 @@ restricoes:                    # Eixo 1, igual ao capítulo
   uc_ti_fonte: "WCMC/WDPA/current/polygons"   # GEE; filtro DESIG abaixo
   uc_pi_desig: ["Estação Ecológica", "Parque", "Monumento Natural", "Refúgio de Vida Silvestre", "Reserva Biológica"]
   ti_desig: ["Terra Indígena", "Reserva Indígena"]
-  quilombola_fonte: data/raw/incra/   # INCRA, download manual
+  quilombola_fonte: quilombos   # release dados-v1: IBGE Censo 2022, territórios quilombolas (CGMAT:qg_2022_620_territorioquilombola__v02)
   app_fonte: buffer_hidrografia       # Código Florestal: 30 m em rios até 10 m de largura (trechos BHO); 50 m em nascentes
   app_buffer_m: {rio: 30, nascente: 50}
   iasr:                        # IASR do GPP não é público; substituído pela aptidão agrícola Embrapa

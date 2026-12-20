@@ -22,12 +22,13 @@ ARQUIVOS = {
     "zarc": "zarc_tabua_risco_pr.parquet",
     "janelas": "zarc_janelas_semeadura_pr.csv",
     "pam": "ibge_pam_pr_2025_area_colhida.csv",
+    "quilombos": "ibge_territorios_quilombolas_pr.gpkg",
 }
 
 
-def _somas() -> dict[str, str]:
+def _somas(atualizar: bool = False) -> dict[str, str]:
     p = CACHE / "SHA256SUMS.txt"
-    if not p.exists():
+    if atualizar or not p.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(BASE + "SHA256SUMS.txt", p)
     return {nome: h for h, nome in (l.split() for l in p.read_text().splitlines() if l.strip())}
@@ -45,7 +46,10 @@ def caminho(chave: str) -> Path:
     """Caminho local do arquivo (baixa e confere se necessário)."""
     nome = ARQUIVOS.get(chave, chave)
     destino = CACHE / nome
-    esperado = _somas()[nome]
+    somas = _somas()
+    if nome not in somas:          # release ganhou arquivo novo depois do cache
+        somas = _somas(atualizar=True)
+    esperado = somas[nome]
     if not destino.exists() or _sha256(destino) != esperado:
         CACHE.mkdir(parents=True, exist_ok=True)
         tmp = destino.with_suffix(destino.suffix + ".part")

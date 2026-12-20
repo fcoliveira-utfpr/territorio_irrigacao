@@ -29,6 +29,10 @@ FONTES = {
         "https://geoinfo.dados.embrapa.br/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature"
         "&typename=geonode%3Aaptidao_agr_bra&outputFormat=json&srsName=EPSG%3A4674"
         "&bbox=-54.7,-26.8,-47.9,-22.4",
+    "ibge/territorios_quilombolas.json":
+        "https://geoservicos.ibge.gov.br/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature"
+        "&typeName=CGMAT:qg_2022_620_territorioquilombola__v02&outputFormat=application/json"
+        "&srsName=EPSG:4674&bbox=-54.7,-26.8,-47.9,-22.4",
 }
 
 
@@ -67,6 +71,10 @@ def main() -> None:
                   OUT / "ana_bho2017_trecho_drenagem_pr.gpkg")
     apt = gpd.read_file(baixar("embrapa/aptidao_pr.geojson"))
     apt.to_file(OUT / "embrapa_aptidao_agricola_pr.gpkg", driver="GPKG", engine="pyogrio")
+
+    tq = gpd.read_file(baixar("ibge/territorios_quilombolas.json"))
+    tq[tq["sg_uf"] == "PR"].drop(columns="id").to_file(
+        OUT / "ibge_territorios_quilombolas_pr.gpkg", driver="GPKG", engine="pyogrio")
 
     zarc = RAW / "zarc" / "zarc_pr.parquet"          # gerado a partir das tábuas do MAPA
     if zarc.exists():
