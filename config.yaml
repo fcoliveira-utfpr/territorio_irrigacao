@@ -1,0 +1,77 @@
+# Replicação do Cap. 7 (Dourado Neto et al., GPP/Esalq) para o Paraná
+# Valores marcados [CONFIRMAR] não estão no capítulo e precisam de fonte ou entram na sensibilidade.
+
+gee_projeto: mapbiomas-brazil
+
+area_estudo:
+  uf: PR
+  crs_area: "EPSG:5880"        # SIRGAS 2000 / Brazil Polyconic, para áreas em ha
+  unidade: ottobacia_bho2017_5k
+
+uso_solo:
+  fonte: mapbiomas
+  colecao: 11
+  ano: ultimo                  # resolvido em tempo de execução (2025 na Col. 11 v3)
+  asset_gee: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3"
+  classes_agricultura: [39, 20, 40, 62, 41, 46, 47, 48]   # soja, cana, arroz, algodão, outras temp., café, citros, outras perenes
+  classes_pastagem: [15]
+  asset_irrigacao: "projects/mapbiomas-public/assets/brazil/lulc/collection10/mapbiomas_brazil_collection10_agriculture_irrigation_systems_v3"
+  ano_irrigacao: 2024          # último ano da camada de irrigação (Col. 11 ainda não publicou)
+
+restricoes:                    # Eixo 1, igual ao capítulo
+  altitude_max_m: 1800
+  declividade_max_graus: 25
+  dem_gee: "COPERNICUS/DEM/GLO30"
+  excluir: [app, uc_protecao_integral, terra_indigena, quilombola]
+  uc_ti_fonte: "WCMC/WDPA/current/polygons"   # GEE; filtro DESIG abaixo
+  uc_pi_desig: ["Estação Ecológica", "Parque", "Monumento Natural", "Refúgio de Vida Silvestre", "Reserva Biológica"]
+  ti_desig: ["Terra Indígena", "Reserva Indígena"]
+  quilombola_fonte: data/raw/incra/   # INCRA, download manual
+  app_fonte: buffer_hidrografia       # Código Florestal: 30 m em rios até 10 m de largura (trechos BHO); 50 m em nascentes
+  app_buffer_m: {rio: 30, nascente: 50}
+  iasr:                        # IASR do GPP não é público; substituído pela aptidão agrícola Embrapa
+    usar: true
+    fonte: aptidao_agricola_embrapa
+    arquivo: data/raw/embrapa/aptidao_pr.geojson   # Embrapa 2ª aproximação, 1:500.000 (geonode:aptidao_agr_bra)
+    campo: simb_apt                      # grupo = primeiro dígito (1aBc -> 1)
+    classes_aptas_lavoura: [1, 2, 3]     # grupos 1 a 3 (boa, regular, restrita), qualquer nível de manejo
+    classes_aptas_pastagem: [1, 2, 3, 4] # grupo 4 = pastagem plantada
+
+culturas:                      # 5 culturas (PAM 2025). Ciclo, Kc, raiz e janela de semeadura (decêndios 1 a 36) do ZARC vigente
+                               # (safra 2025/26) para o PR [CONFIRMAR valores; os atuais são provisórios]
+                               # milho = 2ª safra (maior área no PR); feijão = 1ª safra
+  soja:   {classe_mapbiomas: 39, ciclo_dias: 120, kc: [0.40, 1.15, 0.50], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 50, semeadura_dec: [28, 33]}
+  milho:  {classe_mapbiomas: 41, ciclo_dias: 130, kc: [0.40, 1.20, 0.60], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 50, semeadura_dec: [1, 7]}
+  trigo:  {classe_mapbiomas: 41, ciclo_dias: 120, kc: [0.40, 1.15, 0.40], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 40, semeadura_dec: [13, 18]}
+  feijao: {classe_mapbiomas: 41, ciclo_dias: 90,  kc: [0.40, 1.15, 0.35], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 30, semeadura_dec: [22, 27]}
+  cana:   {classe_mapbiomas: 20, ciclo_dias: 365, kc: [0.40, 1.25, 0.75], fases_frac: [0.15, 0.60, 0.25], raiz_cm: 80, semeadura_dec: [1, 1]}
+
+demanda:                       # Eixo 2
+  clima_fonte: brdwgd
+  periodo: ["1991-01-01", "2020-12-31"]
+  escala: decendial
+  cad:
+    asset_gee: "projects/fcoliveira/assets/AWC_br"   # tabela de polígonos de solo, campo AWC (ANA)
+    campo: AWC
+    unidade_awc: "m3/m3"       # 0,05 a 0,20 no PR; CAD (mm) = AWC x 1000 x raiz (m)
+    # profundidade de raiz por cultura em culturas.<nome>.raiz_cm
+  isna_critico: 0.55           # limiar do ZARC vigente [CONFIRMAR por cultura]
+  etc_projeto: max_periodo_critico   # ETc de projeto = maior ETc média decendial no período crítico
+  ea: 0.80                     # eficiência de aplicação, entra no Sobol
+  horas_dia: 21                # definido pelo autor
+  qu_media: ponderada_pam      # alternativa: simples (média das culturas)
+
+oferta:                        # Eixo 3
+  disponibilidade: q95_ana_bho
+  arquivo_balanco: data/raw/ana/balanco_hidrico_quantitativo_microbacia.gpkg   # disp_q95, dem_ret20, dem_acm, bal_perc
+  camada_balanco: balanco_hidrico_quantitativo_microbacia_2020
+  usos_consuntivos_ano: 2020   # retirada atual (não projetada), todos os usos
+  arquivo_topologia: data/raw/ana/geoft_bho_2017_50k_trecho_drenagem.gpkg      # cotrecho -> nutrjus
+  # O PR não fixa um teto único de outorga. Faixa de frações da Q95 testada:
+  fracoes_q95: [1.0, 0.8, 0.7, 0.5, 0.3]   # 1.0 = capítulo; 0.5 = Manual de Outorgas PR 2006
+  cenarios_extras:
+    q710: false                # ativar quando houver Q7,10 por trecho
+    q95_mensal_frac: null      # ex.: 0.5 quando houver Q95 mensal regionalizada
+
+saida:
+  validacao_cap7_ha: {AAII: 3587194, AAIE: 275333, AI: 97238}

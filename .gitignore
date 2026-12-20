@@ -1,0 +1,16 @@
+# dados ficam no GitHub Releases, não no repositório
+data/
+*.gpkg
+*.geojson
+*.parquet
+*.zip
+# material de planejamento não publicado
+PLANO_PESQUISA.md
+deep_research/
+refs/
+# python
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/

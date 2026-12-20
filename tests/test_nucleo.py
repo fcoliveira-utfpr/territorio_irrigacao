@@ -1,0 +1,84 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from potirr import demanda, potencial, rede_bho  # noqa: E402
+
+
+def rede_exemplo():
+    # 1 e 2 são cabeceiras que drenam para 3; 3 drena para 4 (foz)
+    return pd.DataFrame({
+        "cotrecho": [1, 2, 3, 4],
+        "nutrjus": [3, 3, 4, 0],
+        "q95": [1.0, 1.0, 2.5, 3.0],
+        "uct": [0.1, 0.0, 0.2, 0.0],
+        "a_agri": [1000.0, 0.0, 2000.0, 500.0],
+        "a_past": [0.0, 3000.0, 0.0, 0.0],
+        "qu": [0.5e-3] * 4,
+    })
+
+
+def test_acumular():
+    df = rede_exemplo()
+    ac = rede_bho.acumular(df.cotrecho, df.nutrjus, df.uct.to_numpy())
+    assert np.allclose(ac, [0.1, 0.0, 0.3, 0.3])
+
+
+def test_ciclo_detectado():
+    df = pd.DataFrame({"cotrecho": [1, 2], "nutrjus": [2, 1]})
+    try:
+        rede_bho.ordem_topologica(df.cotrecho, df.nutrjus)
+    except ValueError:
+        return
+    raise AssertionError("ciclo não detectado")
+
+
+def test_area_maxima_eq3_eq4():
+    assert np.allclose(potencial.area_maxima(np.array([100.0, 100.0]), np.array([50.0, 200.0])), [100.0, 50.0])
+
+
+def test_calcular_limites():
+    r = potencial.calcular(rede_exemplo(), fracao=1.0)
+    assert (r.aaii_ha <= rede_exemplo().a_agri + 1e-9).all()
+    assert (r.aai_total_ha >= 0).all()
+    r50 = potencial.calcular(rede_exemplo(), fracao=0.5)
+    assert r50.aai_total_ha.sum() <= r.aai_total_ha.sum()
+
+
+def test_qu_unidades():
+    # 6 mm/dia, Ea 0,85, 21 h -> cerca de 0,93 L/s/ha
+    assert abs(demanda.vazao_unitaria(6.0, 0.85, 21) * 1000 - 0.934) < 0.01
+
+
+def test_balanco_sem_chuva():
+    etr = demanda.balanco_ciclo(np.zeros(5), np.full(5, 30.0), 75.0)
+    assert (etr <= 30).all() and etr[0] > etr[-1]
+
+
+def test_etc_projeto_sintetico():
+    idx = pd.date_range("2000-01-01", "2004-12-31", freq="D")
+    d = pd.DataFrame({"pr": 2.0, "ET": 4.0}, index=idx)
+    ini = d.index.to_period("M").to_timestamp() + pd.to_timedelta(np.minimum((d.index.day - 1) // 10, 2) * 10, "D")
+    dec = d.groupby(ini).sum()
+    cult = {"ciclo_dias": 120, "kc": [0.4, 1.15, 0.5], "fases_frac": [0.2, 0.5, 0.3], "semeadura_dec": [28, 30]}
+    r = demanda.etc_projeto_cultura(dec, cult, 75.0, 0.55)
+    # ETc de projeto fica entre a ETo e o pico Kc*ETo, dentro do período crítico
+    assert 4.0 <= r["etc_proj_mm_dia"] <= 4.0 * 1.15 + 1e-9
+    assert r["isna_min"] < 0.55
+
+
+def test_dem_acm_ana_igual_acumulado():
+    df = rede_exemplo()
+    a = potencial.calcular(df)
+    df2 = df.copy()
+    df2["dem_acm"] = rede_bho.acumular(df.cotrecho, df.nutrjus, df.uct.to_numpy())
+    b = potencial.calcular(df2.drop(columns="uct"))
+    assert np.allclose(a.aai_total_ha, b.aai_total_ha)
+
+
+def test_cad_m3m3():
+    assert abs(demanda.cad_mm(0.12, 50) - 60.0) < 1e-9
