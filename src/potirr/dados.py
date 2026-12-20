@@ -23,6 +23,7 @@ ARQUIVOS = {
     "janelas": "zarc_janelas_semeadura_pr.csv",
     "pam": "ibge_pam_pr_2025_area_colhida.csv",
     "quilombos": "ibge_territorios_quilombolas_pr.gpkg",
+    "eixo2": "eixo2_qu_ottobacia.csv",            # resultado do Eixo 2 (scripts/rodar_eixo2.py)
 }
 
 
