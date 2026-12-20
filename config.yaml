@@ -32,7 +32,7 @@ restricoes:                    # Eixo 1, igual ao capítulo
   iasr:                        # IASR do GPP não é público; substituído pela aptidão agrícola Embrapa
     usar: true
     fonte: aptidao_agricola_embrapa
-    arquivo: data/raw/embrapa/aptidao_pr.geojson   # Embrapa 2ª aproximação, 1:500.000 (geonode:aptidao_agr_bra)
+    arquivo: aptidao             # release dados-v1: Embrapa 2ª aproximação, 1:500.000
     campo: simb_apt                      # grupo = primeiro dígito (1aBc -> 1)
     classes_aptas_lavoura: [1, 2, 3]     # grupos 1 a 3 (boa, regular, restrita), qualquer nível de manejo
     classes_aptas_pastagem: [1, 2, 3, 4] # grupo 4 = pastagem plantada
@@ -63,10 +63,10 @@ demanda:                       # Eixo 2
 
 oferta:                        # Eixo 3
   disponibilidade: q95_ana_bho
-  arquivo_balanco: data/raw/ana/balanco_hidrico_quantitativo_microbacia.gpkg   # disp_q95, dem_ret20, dem_acm, bal_perc
-  camada_balanco: balanco_hidrico_quantitativo_microbacia_2020
+  arquivo_balanco: balanco     # release dados-v1 (potirr.dados): disp_q95, dem_ret20, dem_acm, bal_perc
+  camada_balanco: balanco_hidrico_quantitativo_microbacia_2020   # também 2040 e 2040mc
   usos_consuntivos_ano: 2020   # retirada atual (não projetada), todos os usos
-  arquivo_topologia: data/raw/ana/geoft_bho_2017_50k_trecho_drenagem.gpkg      # cotrecho -> nutrjus
+  arquivo_topologia: trechos   # release dados-v1: BHO 2017 5k, cotrecho -> nutrjus
   # O PR não fixa um teto único de outorga. Faixa de frações da Q95 testada:
   fracoes_q95: [1.0, 0.8, 0.7, 0.5, 0.3]   # 1.0 = capítulo; 0.5 = Manual de Outorgas PR 2006
   cenarios_extras:
