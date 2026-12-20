@@ -6,7 +6,6 @@ Rasters na grade nativa do MapBiomas (EPSG:4326, ~30 m), retângulo do PR:
   copernicus_dem30_altitude_pr.tif        altitude (m, int16)
   copernicus_dem30_declividade_pr.tif     declividade (décimos de grau, uint16)
 Vetores:
-  wdpa_pr.gpkg                            WDPA (BRA) que toca o retângulo do PR
   ana_awc_pr.gpkg                         água disponível (AWC, m3/m3) da ANA, asset do autor
 
 Uso: python scripts/preparar_rasters_gee.py PASTA_SAIDA [camada ...]
@@ -111,8 +110,6 @@ def main():
         if not pedidas or nome in pedidas:
             baixar_raster(img, dtype, saida / nome)
     vet = {
-        "wdpa_pr.gpkg": ee.FeatureCollection(cfg["restricoes"]["uc_ti_fonte"]).filterBounds(caixa)
-                          .filter(ee.Filter.eq("ISO3", "BRA")),
         "ana_awc_pr.gpkg": ee.FeatureCollection(cfg["demanda"]["cad"]["asset_gee"]).filterBounds(caixa),
     }
     for nome, fc in vet.items():

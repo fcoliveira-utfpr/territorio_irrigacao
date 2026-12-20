@@ -64,9 +64,9 @@ def exclusoes(cfg: dict) -> gpd.GeoSeries:
     # trecho digitalizado de montante para jusante: o primeiro vértice é a nascente
     nasc = shapely.points(np.array([shapely.get_coordinates(gm)[0] for gm in cab.geometry]))
     partes = [t.geometry.buffer(buf["rio"]), gpd.GeoSeries(nasc, crs=crs_m).buffer(buf["nascente"])]
-    w = gpd.read_file(dados.caminho("wdpa"))
-    w = w[w["DESIG"].isin(r["uc_pi_desig"] + r["ti_desig"])]
-    partes.append(w.to_crs(crs_m).geometry)
+    uc = gpd.read_file(dados.caminho("cnuc"))
+    partes.append(uc[uc["grupo"] == r["uc_grupo"]].to_crs(crs_m).geometry)
+    partes.append(gpd.read_file(dados.caminho("funai")).to_crs(crs_m).geometry)
     partes.append(gpd.read_file(dados.caminho("quilombos")).to_crs(crs_m).geometry)
     geo = pd.concat([p.to_crs(4326) for p in partes], ignore_index=True)
     return gpd.GeoSeries(shapely.force_2d(geo.values), crs=4326)

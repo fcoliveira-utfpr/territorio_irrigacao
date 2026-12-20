@@ -197,13 +197,9 @@ def d06_awc(cfg):
 def d07_areas_protegidas(cfg):
     r = cfg["restricoes"]
     pr = pr_5880()
-    w = gpd.read_file(dados.caminho("wdpa")).to_crs(CRS)
-    uc = gpd.clip(w[w.DESIG.isin(r["uc_pi_desig"])], pr)
-    uc = uc[uc.geom_type.str.contains("Polygon")]
-    ti_todas = gpd.clip(w[w.DESIG.isin(r["ti_desig"])], pr)
-    ti = ti_todas[ti_todas.geom_type.str.contains("Polygon")]
-    import shapely
-    n_aprox = int((shapely.get_num_coordinates(ti.geometry.values) <= 5).sum())   # geometria aproximada
+    uc = gpd.read_file(dados.caminho("cnuc")).to_crs(CRS)
+    uc = gpd.clip(uc[uc["grupo"] == r["uc_grupo"]], pr)
+    ti = gpd.clip(gpd.read_file(dados.caminho("funai")).to_crs(CRS), pr)
     qu = gpd.clip(gpd.read_file(dados.caminho("quilombos")).to_crs(CRS), pr)
     fig, ax = plt.subplots(figsize=(7, 4.6))
     pr.plot(ax=ax, color="#f3f3f3", linewidth=0)
@@ -212,10 +208,10 @@ def d07_areas_protegidas(cfg):
     moldura(ax, pr)
     ha = lambda g: g.area.sum() / 1e4 / 1e3  # noqa: E731  mil ha
     ax.legend(handles=[Patch(color=S1, label=f"UC de proteção integral ({len(uc)}; {ha(uc):.0f} mil ha)"),
-                       Patch(color=S2, label=f"Terra indígena ({len(ti)}; {ha(ti):.0f} mil ha; {n_aprox} com contorno aproximado no WDPA)"),
+                       Patch(color=S2, label=f"Terra indígena ({len(ti)}; {ha(ti):.0f} mil ha)"),
                        Patch(color=S3, label=f"Território quilombola ({len(qu)}; {ha(qu):.0f} mil ha)")],
               loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False, fontsize=8)
-    ax.set_title("Áreas excluídas (WDPA e IBGE). APP de 30 e 50 m não mostrada", loc="left",
+    ax.set_title("Áreas excluídas: CNUC/MMA 2025, FUNAI 2025 e IBGE 2022. APP de 30 e 50 m não mostrada", loc="left",
                  fontsize=9, color=TINTA2)
     fig.savefig(SAIDA / "d07_areas_protegidas.png")
     plt.close(fig)

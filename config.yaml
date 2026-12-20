@@ -23,9 +23,9 @@ restricoes:                    # Eixo 1, igual ao capítulo
   declividade_max_graus: 25
   dem_gee: "COPERNICUS/DEM/GLO30"
   excluir: [app, uc_protecao_integral, terra_indigena, quilombola]
-  uc_ti_fonte: "WCMC/WDPA/current/polygons"   # GEE; filtro DESIG abaixo
-  uc_pi_desig: ["Estação Ecológica", "Parque", "Monumento Natural", "Refúgio de Vida Silvestre", "Reserva Biológica"]
-  ti_desig: ["Terra Indígena", "Reserva Indígena"]
+  uc_fonte: cnuc                # release dados-v1: MMA, CNUC 2025_08 (limite da UC, sem zona de amortecimento)
+  uc_grupo: "Proteção Integral" # estação ecológica, reserva biológica, parque, monumento natural, refúgio de vida silvestre
+  ti_fonte: funai               # release dados-v1: FUNAI 2025 (via geobr/IPEA), todas as fases do processo
   quilombola_fonte: quilombos   # release dados-v1: IBGE Censo 2022, territórios quilombolas (CGMAT:qg_2022_620_territorioquilombola__v02)
   app_fonte: buffer_hidrografia       # Código Florestal: 30 m em rios até 10 m de largura (trechos BHO); 50 m em nascentes
   app_buffer_m: {rio: 30, nascente: 50}
@@ -58,7 +58,8 @@ demanda:                       # Eixo 2
   isna_critico: 0.55           # limiar do ZARC vigente [CONFIRMAR por cultura]
   etc_projeto: max_periodo_critico   # ETc de projeto = maior ETc média decendial no período crítico
   ea: 0.80                     # eficiência de aplicação, entra no Sobol
-  horas_dia: 21                # definido pelo autor
+  horas_dia: 21                # definido pelo autor (base)
+  horas_dia_sensibilidade: [18]  # cenário de sensibilidade; qu escala por 21/T
   qu_media: ponderada_pam      # alternativa: simples (média das culturas)
 
 oferta:                        # Eixo 3
