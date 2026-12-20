@@ -11,19 +11,34 @@ src/potirr/
   potencial.py         nível de comprometimento e área adicional irrigável (eq. 1 a 4)
   demanda.py           balanço hídrico decendial, ISNA e vazão unitária de projeto
   zarc.py              janelas de semeadura por município (tábua de risco ZARC)
-  eixo1_area.py        área agricultável por ottobacia (Google Earth Engine)
+  eixo1_area.py        área agricultável por ottobacia (grade de 30 m, processamento local)
+  eixo2.py             ETc de projeto e vazão unitária por cultura e ottobacia
   clima.py             chuva e ETo via brdwgd
+  dados.py             download dos arquivos do Release (cache em ~/.cache/potirr)
+scripts/
+  preparar_recortes.py     recortes do PR das bases nacionais (ANA, Embrapa, ZARC, IBGE)
+  preparar_rasters_gee.py  rasters e vetores do GEE por consulta interativa (MapBiomas, DEM, WDPA, AWC)
+  rodar_eixo1.py           Eixo 1, grava resultados/eixo1_areas_ottobacia.csv
+  rodar_eixo2.py           Eixo 2, grava resultados/eixo2_qu_ottobacia.csv
+  figuras_dados.py         figuras dos dados de entrada (figuras/dados/)
+  figuras_eixo1.py, figuras_eixo2.py   figuras dos resultados (figuras/)
 tests/                 testes com rede e clima sintéticos
 ```
 
 ## Dados
 
-Os arquivos de dados (recortes para o PR) ficam nos [Releases](https://github.com/fcoliveira-utfpr/territorio_irrigacao/releases), não no repositório. Fontes e licenças estão listadas nas notas de cada release.
+Todos os dados de entrada (recortes para o PR) e os resultados por ottobacia ficam no Release [dados-v1](https://github.com/fcoliveira-utfpr/territorio_irrigacao/releases/tag/dados-v1), não no repositório. O código baixa cada arquivo na primeira vez que precisa dele, confere o sha256 e guarda em `~/.cache/potirr` (pode ser apagado a qualquer momento). Fontes e licenças estão nas notas do release.
+
+```bash
+python scripts/rodar_eixo1.py      # ~5 min
+python scripts/rodar_eixo2.py      # clima do BR-DWGD na primeira vez
+python scripts/figuras_dados.py && python scripts/figuras_eixo1.py && python scripts/figuras_eixo2.py
+```
 
 ## Ambiente
 
 ```bash
-pip install brdwgd earthengine-api geopandas pyogrio pyyaml pytest
-earthengine authenticate
+pip install brdwgd geopandas pyogrio rasterio "affine<3" matplotlib pyyaml pytest
+# só para regenerar os recortes do GEE: pip install earthengine-api && earthengine authenticate
 pytest -q tests
 ```

@@ -23,6 +23,13 @@ ARQUIVOS = {
     "janelas": "zarc_janelas_semeadura_pr.csv",
     "pam": "ibge_pam_pr_2025_area_colhida.csv",
     "quilombos": "ibge_territorios_quilombolas_pr.gpkg",
+    "wdpa": "wdpa_pr.gpkg",                       # WDPA (BRA) no retângulo do PR
+    "awc": "ana_awc_pr.gpkg",                     # AWC (m3/m3) da ANA
+    "cobertura": "mapbiomas_c11_cobertura_pr_2025.tif",
+    "irrigacao": "mapbiomas_c10_irrigacao_pr_2024.tif",
+    "altitude": "copernicus_dem30_altitude_pr.tif",
+    "declividade": "copernicus_dem30_declividade_pr.tif",   # décimos de grau
+    "eixo1": "eixo1_areas_ottobacia.csv",         # resultado do Eixo 1 (scripts/rodar_eixo1.py)
     "eixo2": "eixo2_qu_ottobacia.csv",            # resultado do Eixo 2 (scripts/rodar_eixo2.py)
 }
 

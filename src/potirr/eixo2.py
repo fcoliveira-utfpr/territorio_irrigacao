@@ -64,27 +64,15 @@ def ottobacias(cfg: dict) -> pd.DataFrame:
     return out
 
 
-def awc_centroides(cfg: dict, pts: pd.DataFrame, lote: int = 2500) -> pd.Series:
-    """AWC (m3/m3) no centróide de cada ottobacia, do asset de solos da ANA (consulta interativa)."""
-    p = _cache("awc_centroides.parquet")
-    if p.exists():
-        return pd.read_parquet(p)["awc"]
-    import ee
-    ee.Initialize(project=cfg.get("gee_projeto", "fcoliveira"))
-    c = cfg["demanda"]["cad"]
-    img = (ee.FeatureCollection(c["asset_gee"]).filter(ee.Filter.notNull([c["campo"]]))
-           .reduceToImage([c["campo"]], ee.Reducer.first()).rename("awc"))
-    vals = {}
-    for i in range(0, len(pts), lote):
-        sub = pts.iloc[i:i + lote]
-        fc = ee.FeatureCollection([ee.Feature(ee.Geometry.Point([lo, la]), {"cotrecho": int(ct)})
-                                   for ct, la, lo in zip(sub.cotrecho, sub.lat, sub.lon)])
-        r = img.reduceRegions(fc, ee.Reducer.first(), scale=250, tileScale=4)
-        for f in r.getInfo()["features"]:
-            vals[f["properties"]["cotrecho"]] = f["properties"].get("first")
-    awc = pd.Series(vals, name="awc", dtype=float).reindex(pts.cotrecho.to_numpy())
-    pd.DataFrame({"awc": awc}).to_parquet(p)
-    return awc
+def awc_centroides(cfg: dict, pts: pd.DataFrame) -> pd.Series:
+    """AWC (m3/m3) do polígono de solo da ANA que contém o centróide de cada ottobacia."""
+    campo = cfg["demanda"]["cad"]["campo"]
+    solo = gpd.read_file(dados.caminho("awc"))[[campo, "geometry"]].to_crs(4674)
+    solo = solo[solo[campo].notna()]
+    p = gpd.GeoDataFrame(pts[["cotrecho"]], geometry=gpd.points_from_xy(pts.lon, pts.lat), crs=4674)
+    j = gpd.sjoin(p, solo, how="left", predicate="within")
+    j = j[~j.index.duplicated()]
+    return pd.Series(j[campo].to_numpy(), index=pts.cotrecho.to_numpy(), name="awc")
 
 
 def preencher_awc(pts: pd.DataFrame) -> pd.Series:

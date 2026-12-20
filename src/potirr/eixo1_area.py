@@ -1,120 +1,169 @@
-"""Eixo 1: área agricultável de agricultura de sequeiro e de pastagem por ottobacia (GEE).
+"""Eixo 1: áreas agricultáveis por ottobacia, processadas localmente a partir do Release dados-v1.
 
-Filtros do capítulo: altitude > 1.800 m e declividade > 25 graus removidas; APP, UC de proteção
-integral, terras indígenas e quilombolas removidas; área irrigada atual separada (AI).
-IASR do GPP não é público: substituído pela aptidão agrícola da Embrapa (grupos no config).
-Também extrai a AWC média por ottobacia (asset da ANA) para a CAD do balanço hídrico.
+Grade: a do MapBiomas (EPSG:4326, ~30 m) recortada no retângulo do PR. Em blocos, cada pixel recebe
+o índice da ottobacia, as máscaras de restrição e a área do pixel (ha, esfera autálica), e as
+áreas são somadas por ottobacia (np.bincount).
 
-Assets criados por scripts/subir_assets_gee.py em projects/fcoliveira/assets/territorio_irrigacao.
-Processamento no projeto GEE do config (gee_projeto).
+Restrições (Cap. 7): altitude > 1800 m, declividade > 25 graus, APP (30 m dos trechos de drenagem,
+50 m das nascentes), UC de proteção integral, terras indígenas, territórios quilombolas e baixa
+aptidão agrícola (Embrapa, no lugar do IASR; lavoura: grupos 1 a 3, pastagem: 1 a 4).
+
+Saídas por ottobacia (ha):
+  a_agri      agricultura não irrigada, sem restrição e apta para lavoura (intensificação)
+  a_past      pastagem sem restrição e apta para pastagem (expansão)
+  ai          área irrigada atual (MapBiomas irrigação)
+  agri_total, past_total   totais sem restrição; area_pr  área da ottobacia dentro do PR
+  (pixels fora do limite estadual do IBGE não entram em nenhuma soma)
+  awc_media   AWC média ponderada pela área (m3/m3)
 """
 from __future__ import annotations
 
-import ee
+from pathlib import Path
 
-PASTA = "projects/fcoliveira/assets/territorio_irrigacao"
-ASSETS = {
-    "ottobacias": f"{PASTA}/otto_pr",
-    "trechos": f"{PASTA}/trechos_pr",
-    "nascentes": f"{PASTA}/nascentes_pr",
-    "aptidao": f"{PASTA}/aptidao_pr",
-    "quilombos": f"{PASTA}/quilombos_pr",
-}
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import rasterio
+import shapely
+from rasterio.features import rasterize
+from rasterio.transform import Affine
+from rasterio.windows import Window
 
+from . import dados
 
-BBOX_PR = [-54.7, -26.8, -47.9, -22.4]
-
-
-def caixa_pr() -> ee.Geometry:
-    return ee.Geometry.Rectangle(BBOX_PR)
-
-
-def iniciar(cfg: dict) -> None:
-    ee.Initialize(project=cfg.get("gee_projeto", "fcoliveira"))
+LIMITE_PR = ("https://servicodados.ibge.gov.br/api/v3/malhas/estados/41"
+             "?formato=application/vnd.geo%2Bjson&qualidade=maxima")
+R_AUTALICO = 6371007.181          # m
+BLOCO = 2048
 
 
-def ultimo_ano(img: ee.Image) -> int:
-    """Último ano disponível num asset MapBiomas (bandas classification_AAAA)."""
-    bandas = img.bandNames().getInfo()
-    return max(int(b.split("_")[-1]) for b in bandas if b.startswith("classification_"))
+def _area_linha_ha(y_topo: float, res: float, n: int) -> np.ndarray:
+    """Área (ha) de um pixel de res graus em cada uma das n linhas a partir da latitude y_topo."""
+    lat = np.radians(y_topo - res * np.arange(n + 1))
+    return (R_AUTALICO ** 2 * np.radians(res) * np.abs(np.diff(np.sin(lat)))) / 1e4
 
 
-def exclusoes(cfg: dict) -> ee.FeatureCollection:
-    """União das áreas excluídas: APP (rios e nascentes), UC de proteção integral, TI, quilombos."""
+def ottobacias() -> gpd.GeoDataFrame:
+    pr = gpd.read_file(LIMITE_PR).to_crs(4674).union_all()
+    g = gpd.read_file(dados.caminho("balanco"), layer="balanco_hidrico_quantitativo_microbacia_2020",
+                      columns=["cotrecho"])
+    g = g[g.intersects(pr)].copy()
+    g["cotrecho"] = pd.to_numeric(g["cotrecho"]).astype("int64")
+    g["geometry"] = shapely.force_2d(g.geometry.values)
+    return g.to_crs(4326).reset_index(drop=True)
+
+
+def exclusoes(cfg: dict) -> gpd.GeoSeries:
+    """APP (trechos e nascentes), UC de proteção integral, TI e quilombos, em EPSG:4326."""
     r = cfg["restricoes"]
+    crs_m = cfg["area_estudo"]["crs_area"]
     buf = r["app_buffer_m"]
-    app_rio = ee.FeatureCollection(ASSETS["trechos"]).map(lambda f: f.buffer(buf["rio"]))
-    app_nasc = ee.FeatureCollection(ASSETS["nascentes"]).map(lambda f: f.buffer(buf["nascente"]))
-    wdpa = (ee.FeatureCollection(r["uc_ti_fonte"]).filterBounds(caixa_pr())
-            .filter(ee.Filter.eq("ISO3", "BRA")))
-    uc_pi = wdpa.filter(ee.Filter.inList("DESIG", r["uc_pi_desig"]))
-    ti = wdpa.filter(ee.Filter.inList("DESIG", r["ti_desig"]))
-    quil = ee.FeatureCollection(ASSETS["quilombos"])
-    return ee.FeatureCollection([app_rio, app_nasc, uc_pi, ti, quil]).flatten()
+    t = gpd.read_file(dados.caminho("trechos"), columns=["cotrecho", "nuareacont", "nuareamont"])
+    t = t.set_geometry(shapely.force_2d(t.geometry.values)).to_crs(crs_m)
+    cab = t[(t["nuareamont"] - t["nuareacont"]).abs() < 1e-6]
+    # trecho digitalizado de montante para jusante: o primeiro vértice é a nascente
+    nasc = shapely.points(np.array([shapely.get_coordinates(gm)[0] for gm in cab.geometry]))
+    partes = [t.geometry.buffer(buf["rio"]), gpd.GeoSeries(nasc, crs=crs_m).buffer(buf["nascente"])]
+    w = gpd.read_file(dados.caminho("wdpa"))
+    w = w[w["DESIG"].isin(r["uc_pi_desig"] + r["ti_desig"])]
+    partes.append(w.to_crs(crs_m).geometry)
+    partes.append(gpd.read_file(dados.caminho("quilombos")).to_crs(crs_m).geometry)
+    geo = pd.concat([p.to_crs(4326) for p in partes], ignore_index=True)
+    return gpd.GeoSeries(shapely.force_2d(geo.values), crs=4326)
 
 
-def mascara_fisica(cfg: dict) -> ee.Image:
-    """1 onde altitude, declividade e exclusões permitem uso agrícola."""
-    r = cfg["restricoes"]
-    dem = ee.ImageCollection(r["dem_gee"]).select("DEM").mosaic().setDefaultProjection("EPSG:4326", None, 30)
-    decl = ee.Terrain.slope(dem)
-    apto = dem.lte(r["altitude_max_m"]).And(decl.lte(r["declividade_max_graus"]))
-    fora_excl = ee.Image(1).paint(exclusoes(cfg), 0)
-    return apto.And(fora_excl)
+def aptidao() -> gpd.GeoDataFrame:
+    a = gpd.read_file(dados.caminho("aptidao"), columns=["simb_apt"])
+    a["grupo"] = pd.to_numeric(a["simb_apt"].str[0], errors="coerce").fillna(0).astype("uint8")
+    a = a[a["grupo"] > 0]
+    return a.set_geometry(shapely.force_2d(a.geometry.values)).to_crs(4326).reset_index(drop=True)
 
 
-def mascara_iasr(cfg: dict, uso: str) -> ee.Image:
-    """Aptidão agrícola Embrapa: uso = 'lavoura' ou 'pastagem'."""
-    i = cfg["restricoes"]["iasr"]
-    if not i.get("usar"):
-        return ee.Image(1)
-    classes = i[f"classes_aptas_{uso}"]
-    grupo = ee.FeatureCollection(ASSETS["aptidao"]).reduceToImage(["grupo"], ee.Reducer.first())
-    return grupo.remap(classes, [1] * len(classes), 0).unmask(0)
+def solos(cfg: dict) -> gpd.GeoDataFrame:
+    campo = cfg["demanda"]["cad"]["campo"]
+    s = gpd.read_file(dados.caminho("awc"))
+    s = s[s[campo].notna()].copy()
+    s["awc_mil"] = (s[campo] * 1000).round().astype("uint16")
+    return s.to_crs(4326).reset_index(drop=True)
 
 
-def awc_imagem(cfg: dict) -> ee.Image:
-    c = cfg["demanda"]["cad"]
-    fc = (ee.FeatureCollection(c["asset_gee"]).filterBounds(caixa_pr())
-          .filter(ee.Filter.notNull([c["campo"]])))
-    return fc.reduceToImage([c["campo"]], ee.Reducer.first()).rename("awc")
+def _queimar(geo: gpd.GeoSeries, valores, limites, transf, forma, dtype):
+    """Rasteriza só as geometrias que tocam o bloco (valor 1 se valores for None)."""
+    idx = geo.sindex.query(shapely.box(*limites))
+    if len(idx) == 0:
+        return np.zeros(forma, dtype=dtype)
+    vals = np.ones(len(idx)) if valores is None else np.asarray(valores)[idx]
+    return rasterize(zip(geo.values[idx], vals.tolist()), out_shape=forma, transform=transf,
+                     fill=0, dtype=dtype)
 
 
-def areas_por_ottobacia(cfg: dict, escala: int = 30, otto=None) -> ee.FeatureCollection:
-    u = cfg["uso_solo"]
-    lulc = ee.Image(u["asset_gee"])
-    ano = ultimo_ano(lulc)
-    cls = lulc.select(f"classification_{ano}")
-    agri = cls.remap(u["classes_agricultura"], [1] * len(u["classes_agricultura"]), 0)
-    past = cls.remap(u["classes_pastagem"], [1] * len(u["classes_pastagem"]), 0)
-    irr = ee.Image(u["asset_irrigacao"])
-    irrig = irr.select(f"classification_{u.get('ano_irrigacao', ultimo_ano(irr))}").gt(0).unmask(0)
-    fis = mascara_fisica(cfg)
+def areas_por_ottobacia(cfg: dict, progresso: bool = True) -> pd.DataFrame:
+    u, r = cfg["uso_solo"], cfg["restricoes"]
+    iasr = r["iasr"]
+    otto = ottobacias()
+    pr = gpd.GeoSeries([gpd.read_file(LIMITE_PR).to_crs(4326).union_all()], crs=4326)
+    excl = exclusoes(cfg)
+    apt = aptidao()
+    sol = solos(cfg)
+    n_otto = len(otto)
+    ids = np.arange(1, n_otto + 1, dtype="int32")
+    nomes = ("a_agri", "a_past", "ai", "agri_total", "past_total", "area_pr", "ha_awc", "awc_ha")
+    acum = {k: np.zeros(n_otto + 1) for k in nomes}
 
-    ha = ee.Image.pixelArea().divide(1e4)
-    img = ee.Image.cat(
-        ha.updateMask(agri.And(fis).And(mascara_iasr(cfg, "lavoura")).And(irrig.Not())).rename("a_agri"),
-        ha.updateMask(past.And(fis).And(mascara_iasr(cfg, "pastagem"))).rename("a_past"),
-        ha.updateMask(irrig).rename("ai"),
-        ha.updateMask(agri).rename("agri_total"),
-        ha.updateMask(past).rename("past_total"),
-        awc_imagem(cfg).multiply(ha),          # soma ponderada por área -> média depois
-        ha.updateMask(awc_imagem(cfg).mask()).rename("ha_awc"),
-    ).unmask(0)
-    otto = ee.FeatureCollection(ASSETS["ottobacias"]) if otto is None else otto
-    fc = img.reduceRegions(collection=otto, reducer=ee.Reducer.sum(), scale=escala, tileScale=8)
+    srcs = {k: rasterio.open(dados.caminho(k)) for k in ("cobertura", "irrigacao", "altitude", "declividade")}
+    base = srcs["cobertura"]
+    res, x0, y0 = base.transform.a, base.transform.c, base.transform.f
+    classes_agri = np.array(u["classes_agricultura"])
+    classes_past = np.array(u["classes_pastagem"])
+    grupos = np.arange(7)
+    apt_lav = np.isin(grupos, iasr["classes_aptas_lavoura"]) if iasr.get("usar") else np.ones(7, bool)
+    apt_pas = np.isin(grupos, iasr["classes_aptas_pastagem"]) if iasr.get("usar") else np.ones(7, bool)
+    alt_max = r["altitude_max_m"]
+    decl_max = r["declividade_max_graus"] * 10            # raster em décimos de grau
 
-    def finalizar(f):
-        ha_awc = ee.Number(f.get("ha_awc"))
-        media = ee.Algorithms.If(ha_awc.gt(0), ee.Number(f.get("awc")).divide(ha_awc), None)
-        return f.set({"awc_media": media, "ano_mapbiomas": ano}).setGeometry(None)
+    janelas = [Window(c, l, min(BLOCO, base.width - c), min(BLOCO, base.height - l))
+               for l in range(0, base.height, BLOCO) for c in range(0, base.width, BLOCO)]
+    for k, win in enumerate(janelas):
+        c0, l0, w, h = int(win.col_off), int(win.row_off), int(win.width), int(win.height)
+        tx, ty = x0 + c0 * res, y0 - l0 * res
+        transf = Affine(res, 0, tx, 0, -res, ty)
+        limites = (tx, ty - h * res, tx + w * res, ty)
+        forma = (h, w)
+        oid = _queimar(otto.geometry, ids, limites, transf, forma, "int32")
+        oid *= _queimar(pr, None, limites, transf, forma, "uint8").astype("int32")   # só dentro do PR
+        if oid.any():
+            cob = srcs["cobertura"].read(1, window=win)
+            irr = srcs["irrigacao"].read(1, window=win) > 0
+            alt = srcs["altitude"].read(1, window=win)
+            dec = srcs["declividade"].read(1, window=win)
+            fora = _queimar(excl, None, limites, transf, forma, "uint8").astype(bool)
+            grp = _queimar(apt.geometry, apt["grupo"].to_numpy(), limites, transf, forma, "uint8")
+            awc = _queimar(sol.geometry, sol["awc_mil"].to_numpy(), limites, transf, forma, "uint16")
 
-    return fc.map(finalizar)
+            ha = np.broadcast_to(_area_linha_ha(ty, res, h)[:, None], forma)
+            fis = (alt != -32768) & (alt <= alt_max) & (dec != 65535) & (dec <= decl_max) & ~fora
+            agri = np.isin(cob, classes_agri)
+            past = np.isin(cob, classes_past)
+            pesos = {
+                "a_agri": ha * (agri & fis & apt_lav[grp] & ~irr),
+                "a_past": ha * (past & fis & apt_pas[grp]),
+                "ai": ha * irr,
+                "agri_total": ha * agri,
+                "past_total": ha * past,
+                "area_pr": ha,
+                "ha_awc": ha * (awc > 0),
+                "awc_ha": ha * awc / 1000.0,
+            }
+            o = oid.ravel()
+            for nome, p in pesos.items():
+                acum[nome] += np.bincount(o, weights=p.ravel(), minlength=n_otto + 1)
+        if progresso and (k + 1) % 10 == 0:
+            print(f"  bloco {k + 1}/{len(janelas)}", flush=True)
+    for s in srcs.values():
+        s.close()
 
-
-def exportar(cfg: dict, nome: str = "eixo1_areas_pr") -> ee.batch.Task:
-    """Exporta a tabela para o Google Drive (pasta territorio_irrigacao)."""
-    t = ee.batch.Export.table.toDrive(collection=areas_por_ottobacia(cfg), description=nome,
-                                      folder="territorio_irrigacao", fileFormat="CSV")
-    t.start()
-    return t
+    out = pd.DataFrame({nome: v[1:] for nome, v in acum.items()})
+    out.insert(0, "cotrecho", otto["cotrecho"].to_numpy())
+    out["awc_media"] = out["awc_ha"] / out["ha_awc"].where(out["ha_awc"] > 0)
+    out["ano_mapbiomas"] = int(Path(dados.ARQUIVOS["cobertura"]).stem[-4:])
+    return out.drop(columns=["awc_ha", "ha_awc"])
