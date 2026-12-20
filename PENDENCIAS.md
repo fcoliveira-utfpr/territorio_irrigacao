@@ -1,28 +1,24 @@
-# Pendências da replicação do Cap. 7
+# Pendências
 
-## Parâmetros não publicados no capítulo
+## Parâmetros sem valor publicado no Cap. 7
 
-O estudo de origem é "Análise Territorial para a Agricultura Irrigada no Brasil" (MDR, FAO e GPP/Esalq). O PDF não foi localizado.
+O relatório "Análise Territorial para a Agricultura Irrigada no Brasil" (MDR, FAO e GPP/Esalq) não foi localizado. Os parâmetros abaixo foram fixados com fontes substitutas e entram na análise de Sobol.
 
-| Parâmetro | Valor provisório (config.yaml) | Fonte substituta | Tratamento |
+| Parâmetro | Valor base | Fonte | Faixa no Sobol |
 |---|---|---|---|
-| Limiar de ISNA | 0,55 | ZARC vigente (safra 2025/26) por cultura | Sobol |
-| ETc de projeto | maior ETc média no período crítico | Texto do capítulo ("extrapolação da ETc") | Fixo |
-| Ea | 0,80 | Definido pelo autor | Sobol |
-| T (h/dia) | 21 | [CONFIRMAR] | Sobol |
-| CAD | AWC x raiz | Asset ANA projects/fcoliveira/assets/AWC_br | Média por ottobacia |
-| IASR | aptidão Embrapa | Aptidão agrícola das terras (Embrapa) | Rodar com e sem |
+| Kc e duração das fases | FAO-56 (Allen et al., 1998), 4 fases | config.yaml | Kc x 0,9 a 1,1 |
+| Profundidade efetiva das raízes | soja 50, milho 50, trigo 40, feijão 30, cana 80 cm | Bernardo et al. (2019) [CONFIRMAR página] | via CAD x 0,7 a 1,3 |
+| Limiar de ISNA | 0,55 | ZARC | 0,45 a 0,65 |
+| Estatística da ETc de projeto | P80 entre anos (replicação usa a média) | Este trabalho | P50 a P90 |
+| Ea | 0,80 | Definido pelo autor | 0,70 a 0,90 |
+| T | 21 h (18 h como sensibilidade) | Definido pelo autor | 16 a 24 h |
+| Fração da Q95 outorgável | 50% (C2) | Manual de outorga do PR [CONFIRMAR] | 0,3 a 1,0 |
+| Fração do excedente reservável | 0,10 (C4) | Este trabalho | 0 a 0,3 |
 
-## Formas de contornar
-1. Pedir o relatório ou os parâmetros aos autores (Durval Dourado Neto, Gerd Sparovek, GPP/Esalq).
-2. Procurar o relatório nos sites do MIDR, da FAO Brasil e da Esalq.
-3. Usar as áreas publicadas do capítulo para o PR (AAII 3.587.194 ha; AAIE 275.333 ha) como alvo de calibração dos parâmetros incertos, e declarar isso no artigo.
-4. Rodar o Sobol sobre esses parâmetros e mostrar quanto cada um muda a área irrigável.
+## Diferença em relação ao Cap. 7
 
-## Dados ainda a obter
-- BHO 2017 do PR com Q95 por trecho (ANA)
-- Usos consuntivos 2030 por município e setor (ANA), distribuídos entre as ottobacias
-- ID do asset da Col. 11 do MapBiomas e da camada de irrigação no GEE
-- Camadas de exclusão: APP (CAR/SICAR), UC de proteção integral (CNUC), TI (FUNAI), quilombos (INCRA)
-- Áreas municipais das 5 culturas (SIDRA 5457), para ponderar a qu média
-- Ciclo, Kc e janelas de semeadura do ZARC para o PR
+Para o PR, o Cap. 7 publica AAII 3,59 e AAIE 0,28 milhões de ha. A replicação (R0) chega a 1,32 milhões de ha. As unidades e a forma das equações foram conferidas. A diferença vem das entradas (MapBiomas Col. 11, BR-DWGD 1961 a 2025, demanda acumulada da ANA) e é tratada na Discussão como ganho de representatividade.
+
+## Em aberto
+- Confirmar a página de Bernardo et al. (2019) para as raízes e o critério de 50% da Q95 do PR.
+- Separar trigo e feijão no espaço (hoje ponderados pela PAM municipal).

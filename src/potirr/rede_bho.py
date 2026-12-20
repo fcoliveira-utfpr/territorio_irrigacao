@@ -51,3 +51,23 @@ def acumular(ids: pd.Series, jusante: pd.Series, valor: np.ndarray, ordem=None) 
         if not np.isnan(j):
             acum[int(j)] += acum[i]
     return acum
+
+
+class Acumulador:
+    """Acumulação rápida por sistema triangular esparso: (I - M) acum = valor, M[j, i] = 1 se
+    jus(i) = j. A fatoração é feita uma vez; cada chamada aceita (n,) ou (n, B) colunas."""
+
+    def __init__(self, ids: pd.Series, jusante: pd.Series):
+        from scipy import sparse
+        from scipy.sparse.linalg import splu
+
+        _, jus = ordem_topologica(ids, jusante)
+        n = len(ids)
+        ok = ~np.isnan(jus)
+        m = sparse.csc_matrix((np.ones(ok.sum()), (jus[ok].astype(int), np.flatnonzero(ok))), shape=(n, n))
+        self._lu = splu((sparse.identity(n, format="csc") - m).tocsc())
+        self.n = n
+
+    def __call__(self, valor) -> np.ndarray:
+        v = np.asarray(valor, dtype=float)
+        return self._lu.solve(np.ascontiguousarray(v))

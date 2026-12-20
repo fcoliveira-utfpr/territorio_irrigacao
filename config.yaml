@@ -15,8 +15,11 @@ uso_solo:
   asset_gee: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3"
   classes_agricultura: [39, 20, 40, 62, 41, 46, 47, 48]   # soja, cana, arroz, algodão, outras temp., café, citros, outras perenes
   classes_pastagem: [15]
-  asset_irrigacao: "projects/mapbiomas-public/assets/brazil/lulc/collection10/mapbiomas_brazil_collection10_agriculture_irrigation_systems_v3"
-  ano_irrigacao: 2024          # último ano da camada de irrigação (Col. 11 ainda não publicou)
+  asset_irrigacao: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_agriculture_irrigation_systems_v1"
+  ano_irrigacao: 2025
+  asset_segunda_safra: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_agriculture_second_crop_v1"
+  asset_vigor_pastagem: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_pasture_vigor_v1"
+  classe_mosaico: 21           # mosaico de usos: regra testada na sensibilidade (lavoura, pastagem ou fora)
 
 restricoes:                    # Eixo 1, igual ao capítulo
   altitude_max_m: 1800
@@ -37,18 +40,23 @@ restricoes:                    # Eixo 1, igual ao capítulo
     classes_aptas_lavoura: [1, 2, 3]     # grupos 1 a 3 (boa, regular, restrita), qualquer nível de manejo
     classes_aptas_pastagem: [1, 2, 3, 4] # grupo 4 = pastagem plantada
 
-culturas:                      # 5 culturas (PAM 2025). Ciclo, Kc, raiz e janela de semeadura (decêndios 1 a 36) do ZARC vigente
-                               # (safra 2025/26) para o PR [CONFIRMAR valores; os atuais são provisórios]
-                               # milho = 2ª safra (maior área no PR); feijão = 1ª safra
-  soja:   {classe_mapbiomas: 39, ciclo_dias: 120, kc: [0.40, 1.15, 0.50], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 50, semeadura_dec: [28, 33]}
-  milho:  {classe_mapbiomas: 41, ciclo_dias: 130, kc: [0.40, 1.20, 0.60], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 50, semeadura_dec: [1, 7]}
-  trigo:  {classe_mapbiomas: 41, ciclo_dias: 120, kc: [0.40, 1.15, 0.40], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 40, semeadura_dec: [13, 18]}
-  feijao: {classe_mapbiomas: 41, ciclo_dias: 90,  kc: [0.40, 1.15, 0.35], fases_frac: [0.20, 0.50, 0.30], raiz_cm: 30, semeadura_dec: [22, 27]}
-  cana:   {classe_mapbiomas: 20, ciclo_dias: 365, kc: [0.40, 1.25, 0.75], fases_frac: [0.15, 0.60, 0.25], raiz_cm: 80, semeadura_dec: [1, 1]}
+culturas:                      # 5 culturas (PAM 2025). milho = 2ª safra (maior área no PR); feijão = 1ª safra
+  # kc [inicial, intermediário, final] e fases_frac [inicial, desenvolvimento, intermediária, final]:
+  #   FAO-56 (Allen et al., 1998), Tabelas 11 e 12, proporções das fases aplicadas a ciclo_dias.
+  #   soja 20/30/60/25 d; milho grão 20/35/40/30; trigo de primavera 20/25/60/30;
+  #   feijão seco 20/30/40/20; cana soca 25/70/135/50 (cana em ciclo anual).
+  # raiz_cm: profundidade efetiva do sistema radicular para manejo de irrigação (Bernardo et al., 2019,
+  #   Manual de Irrigação) [CONFIRMAR página]; a CAD varia de 0,7 a 1,3 vez na sensibilidade.
+  # ciclo_dias: ciclo médio das cultivares do PR (grupos de ciclo do ZARC); janela de semeadura: ZARC por município.
+  soja:   {classe_mapbiomas: 39, ciclo_dias: 120, kc: [0.40, 1.15, 0.50], fases_frac: [0.15, 0.22, 0.45, 0.18], raiz_cm: 50, semeadura_dec: [28, 33]}
+  milho:  {classe_mapbiomas: 41, ciclo_dias: 130, kc: [0.30, 1.20, 0.35], fases_frac: [0.16, 0.28, 0.32, 0.24], raiz_cm: 50, semeadura_dec: [1, 7]}
+  trigo:  {classe_mapbiomas: 41, ciclo_dias: 120, kc: [0.30, 1.15, 0.30], fases_frac: [0.15, 0.18, 0.45, 0.22], raiz_cm: 40, semeadura_dec: [13, 18]}
+  feijao: {classe_mapbiomas: 41, ciclo_dias: 90,  kc: [0.40, 1.15, 0.35], fases_frac: [0.18, 0.27, 0.37, 0.18], raiz_cm: 30, semeadura_dec: [22, 27]}
+  cana:   {classe_mapbiomas: 20, ciclo_dias: 365, kc: [0.40, 1.25, 0.75], fases_frac: [0.09, 0.25, 0.48, 0.18], raiz_cm: 80, semeadura_dec: [1, 1]}
 
 demanda:                       # Eixo 2
   clima_fonte: brdwgd
-  periodo: ["1991-01-01", "2020-12-31"]
+  periodo: ["1961-01-01", "2025-12-31"]   # série completa do BR-DWGD (65 anos)
   escala: decendial
   cad:
     asset_gee: "projects/fcoliveira/assets/AWC_br"   # tabela de polígonos de solo, campo AWC (ANA)
@@ -61,6 +69,11 @@ demanda:                       # Eixo 2
   horas_dia: 21                # definido pelo autor (base)
   horas_dia_sensibilidade: [18]  # cenário de sensibilidade; qu escala por 21/T
   qu_media: ponderada_pam      # alternativa: simples (média das culturas)
+  estatistica_projeto: p80     # media (replicação do Cap. 7) ou p50, p80, p90 (incremento 2)
+  sensibilidade:               # níveis calculados no Eixo 2 para o Sobol
+    cad_mult: [0.7, 1.0, 1.3]
+    isna_limiares: [0.45, 0.55, 0.65]
+    percentis: [50, 80, 90]
 
 oferta:                        # Eixo 3
   disponibilidade: q95_ana_bho
@@ -70,9 +83,14 @@ oferta:                        # Eixo 3
   arquivo_topologia: trechos   # release dados-v1: BHO 2017 5k, cotrecho -> nutrjus
   # O PR não fixa um teto único de outorga. Faixa de frações da Q95 testada:
   fracoes_q95: [1.0, 0.8, 0.7, 0.5, 0.3]   # 1.0 = capítulo; 0.5 = Manual de Outorgas PR 2006
-  cenarios_extras:
-    q710: false                # ativar quando houver Q7,10 por trecho
-    q95_mensal_frac: null      # ex.: 0.5 quando houver Q95 mensal regionalizada
+  # Cenários C1 a C5 (scripts/rodar_cenarios.py); razões de vazão das estações do CAMELS-BR v1.2
+  # (release: camels_br_indices_vazao_pr.csv), regionalizadas por IDW das 5 estações mais próximas
+  vazoes_estacoes: vazoes
+  fracao_reservacao: 0.10      # C4: fração do excedente do período úmido (Qwet - Q95) armazenada
+  # Regra de alocação na rede: cap7 aplica a eq. 3 trecho a trecho (a água de jusante pode ser
+  # prometida a várias ottobacias de montante); consistente limita cada ottobacia pelo maior
+  # comprometimento a jusante (NC <= 100% em toda a rede). R0 a R2 usam sempre cap7.
+  regra_rede: consistente
 
 saida:
   validacao_cap7_ha: {AAII: 3587194, AAIE: 275333, AI: 97238}

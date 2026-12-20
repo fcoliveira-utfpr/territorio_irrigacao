@@ -15,6 +15,13 @@ Saídas por ottobacia (ha):
   agri_total, past_total   totais sem restrição; area_pr  área da ottobacia dentro do PR
   (pixels fora do limite estadual do IBGE não entram em nenhuma soma)
   awc_media   AWC média ponderada pela área (m3/m3)
+Desdobramentos (incrementos do projeto; todos somam dentro de a_agri ou a_past):
+  a_cana, a_soja_2s, a_soja_1s, a_temp_2s, a_temp_1s, a_outras
+              a_agri por classe MapBiomas (20 cana, 39 soja, 41 outras temporárias, demais) e
+              presença de segunda safra (MapBiomas Col. 11, segunda safra)
+  a_agri_g12  a_agri só com aptidão dos grupos 1 e 2 (sensibilidade do limite de aptidão)
+  a_mos_lav, a_mos_past   mosaico de usos (classe 21) apto para lavoura e para pastagem
+  a_past_v1, a_past_v2, a_past_v3   a_past por vigor (MapBiomas Col. 11: baixo, médio, alto)
 """
 from __future__ import annotations
 
@@ -107,10 +114,13 @@ def areas_por_ottobacia(cfg: dict, progresso: bool = True) -> pd.DataFrame:
     sol = solos(cfg)
     n_otto = len(otto)
     ids = np.arange(1, n_otto + 1, dtype="int32")
-    nomes = ("a_agri", "a_past", "ai", "agri_total", "past_total", "area_pr", "ha_awc", "awc_ha")
+    nomes = ("a_agri", "a_past", "ai", "agri_total", "past_total", "area_pr", "ha_awc", "awc_ha",
+             "a_cana", "a_soja_2s", "a_soja_1s", "a_temp_2s", "a_temp_1s", "a_outras", "a_agri_g12",
+             "a_mos_lav", "a_mos_past", "a_past_v1", "a_past_v2", "a_past_v3")
     acum = {k: np.zeros(n_otto + 1) for k in nomes}
 
-    srcs = {k: rasterio.open(dados.caminho(k)) for k in ("cobertura", "irrigacao", "altitude", "declividade")}
+    srcs = {k: rasterio.open(dados.caminho(k))
+            for k in ("cobertura", "irrigacao", "altitude", "declividade", "segunda_safra", "vigor")}
     base = srcs["cobertura"]
     res, x0, y0 = base.transform.a, base.transform.c, base.transform.f
     classes_agri = np.array(u["classes_agricultura"])
@@ -118,6 +128,8 @@ def areas_por_ottobacia(cfg: dict, progresso: bool = True) -> pd.DataFrame:
     grupos = np.arange(7)
     apt_lav = np.isin(grupos, iasr["classes_aptas_lavoura"]) if iasr.get("usar") else np.ones(7, bool)
     apt_pas = np.isin(grupos, iasr["classes_aptas_pastagem"]) if iasr.get("usar") else np.ones(7, bool)
+    apt_g12 = np.isin(grupos, [1, 2])
+    mosaico = u.get("classe_mosaico", 21)
     alt_max = r["altitude_max_m"]
     decl_max = r["declividade_max_graus"] * 10            # raster em décimos de grau
 
@@ -134,6 +146,9 @@ def areas_por_ottobacia(cfg: dict, progresso: bool = True) -> pd.DataFrame:
         if oid.any():
             cob = srcs["cobertura"].read(1, window=win)
             irr = srcs["irrigacao"].read(1, window=win) > 0
+            s2 = srcs["segunda_safra"].read(1, window=win)
+            s2 = (s2 > 1)                                  # 0 sem dado, 1 só primeira safra, >1 classe da 2ª safra
+            vig = srcs["vigor"].read(1, window=win)
             alt = srcs["altitude"].read(1, window=win)
             dec = srcs["declividade"].read(1, window=win)
             fora = _queimar(excl, None, limites, transf, forma, "uint8").astype(bool)
@@ -144,9 +159,24 @@ def areas_por_ottobacia(cfg: dict, progresso: bool = True) -> pd.DataFrame:
             fis = (alt != -32768) & (alt <= alt_max) & (dec != 65535) & (dec <= decl_max) & ~fora
             agri = np.isin(cob, classes_agri)
             past = np.isin(cob, classes_past)
+            a_ok = agri & fis & apt_lav[grp] & ~irr
+            p_ok = past & fis & apt_pas[grp]
+            mos = (cob == mosaico) & fis & ~irr
             pesos = {
-                "a_agri": ha * (agri & fis & apt_lav[grp] & ~irr),
-                "a_past": ha * (past & fis & apt_pas[grp]),
+                "a_agri": ha * a_ok,
+                "a_cana": ha * (a_ok & (cob == 20)),
+                "a_soja_2s": ha * (a_ok & (cob == 39) & s2),
+                "a_soja_1s": ha * (a_ok & (cob == 39) & ~s2),
+                "a_temp_2s": ha * (a_ok & (cob == 41) & s2),
+                "a_temp_1s": ha * (a_ok & (cob == 41) & ~s2),
+                "a_outras": ha * (a_ok & ~np.isin(cob, [20, 39, 41])),
+                "a_agri_g12": ha * (a_ok & apt_g12[grp]),
+                "a_mos_lav": ha * (mos & apt_lav[grp]),
+                "a_mos_past": ha * (mos & apt_pas[grp]),
+                "a_past_v1": ha * (p_ok & (vig == 1)),
+                "a_past_v2": ha * (p_ok & (vig == 2)),
+                "a_past_v3": ha * (p_ok & (vig == 3)),
+                "a_past": ha * p_ok,
                 "ai": ha * irr,
                 "agri_total": ha * agri,
                 "past_total": ha * past,

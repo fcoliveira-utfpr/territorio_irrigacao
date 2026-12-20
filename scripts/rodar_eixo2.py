@@ -1,4 +1,8 @@
-"""Roda o Eixo 2 (demanda) por ottobacia e grava resultados/eixo2_qu_ottobacia.csv.
+"""Roda o Eixo 2 (demanda) por ottobacia.
+
+Grava resultados/eixo2_qu_ottobacia.csv (replicação: ETc média e qu por cultura) e
+resultados/eixo2_demanda_ottobacia.parquet (todas as variantes de ETc de projeto: média, percentis,
+fases do ENSO, meses, multiplicadores de CAD e limiares de ISNA).
 
 Uso: python scripts/rodar_eixo2.py
 """
@@ -26,6 +30,8 @@ def main():
             + ["qu_media"])
     r[cols].to_csv(saida, index=False, float_format="%.5g")
     print(f"gravado {saida.relative_to(RAIZ)}")
+    etc = [c for c in r.columns if c.startswith("etc_") and c.count("_") >= 3]
+    r[["cotrecho", "geocodigo", "awc"] + etc].to_parquet(saida.with_name("eixo2_demanda_ottobacia.parquet"))
     print(r[[f"qu_{c}" for c in cfg["culturas"]] + ["qu_media"]].describe().round(3).to_string())
 
 

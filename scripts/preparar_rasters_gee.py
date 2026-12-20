@@ -2,7 +2,9 @@
 
 Rasters na grade nativa do MapBiomas (EPSG:4326, ~30 m), retângulo do PR:
   mapbiomas_c11_cobertura_pr_2025.tif     uso e cobertura, Coleção 11, último ano (uint8)
-  mapbiomas_c10_irrigacao_pr_2024.tif     sistemas de irrigação, Coleção 10 (uint8, 0 = sem)
+  mapbiomas_c11_irrigacao_pr_2025.tif     sistemas de irrigação, Coleção 11 (uint8, 0 = sem)
+  mapbiomas_c11_segunda_safra_pr_2025.tif presença de segunda safra, Coleção 11 (uint8, 0 = sem dado)
+  mapbiomas_c11_vigor_pastagem_pr_2025.tif vigor da pastagem, Coleção 11 (1 baixo, 2 médio, 3 alto)
   copernicus_dem30_altitude_pr.tif        altitude (m, int16)
   copernicus_dem30_declividade_pr.tif     declividade (décimos de grau, uint16)
 Vetores:
@@ -47,9 +49,13 @@ def imagens(cfg):
     return {
         "mapbiomas_c11_cobertura_pr_2025.tif":
             (ee.Image(u["asset_gee"]).select("classification_2025").unmask(0).toUint8(), "uint8"),
-        "mapbiomas_c10_irrigacao_pr_2024.tif":
+        "mapbiomas_c11_irrigacao_pr_2025.tif":
             (ee.Image(u["asset_irrigacao"]).select(f"classification_{u['ano_irrigacao']}").unmask(0).toUint8(),
              "uint8"),
+        "mapbiomas_c11_segunda_safra_pr_2025.tif":
+            (ee.Image(u["asset_segunda_safra"]).select("classification_2025").unmask(0).toUint8(), "uint8"),
+        "mapbiomas_c11_vigor_pastagem_pr_2025.tif":
+            (ee.Image(u["asset_vigor_pastagem"]).select("classification_2025").unmask(0).toUint8(), "uint8"),
         "copernicus_dem30_altitude_pr.tif": (dem.round().unmask(-32768).toInt16(), "int16"),
         "copernicus_dem30_declividade_pr.tif":
             (ee.Terrain.slope(dem).multiply(10).round().unmask(65535).toUint16(), "uint16"),

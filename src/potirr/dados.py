@@ -27,12 +27,20 @@ ARQUIVOS = {
     "funai": "funai_terras_indigenas_2025_pr.gpkg",  # terras indígenas (FUNAI 2025, via geobr)
     "awc": "ana_awc_pr.gpkg",                     # AWC (m3/m3) da ANA
     "cobertura": "mapbiomas_c11_cobertura_pr_2025.tif",
-    "irrigacao": "mapbiomas_c10_irrigacao_pr_2024.tif",
+    "irrigacao": "mapbiomas_c11_irrigacao_pr_2025.tif",
+    "segunda_safra": "mapbiomas_c11_segunda_safra_pr_2025.tif",
+    "vigor": "mapbiomas_c11_vigor_pastagem_pr_2025.tif",   # 1 baixo, 2 médio, 3 alto
     "altitude": "copernicus_dem30_altitude_pr.tif",
     "declividade": "copernicus_dem30_declividade_pr.tif",   # décimos de grau
+    "vazoes": "camels_br_indices_vazao_pr.csv",   # índices de vazão das estações (CAMELS-BR v1.2)
     "eixo1": "eixo1_areas_ottobacia.csv",         # resultado do Eixo 1 (scripts/rodar_eixo1.py)
     "eixo2": "eixo2_qu_ottobacia.csv",
-    "eixo3": "eixo3_potencial_ottobacia.csv",     # resultado do Eixo 3 (scripts/rodar_eixo3.py)            # resultado do Eixo 2 (scripts/rodar_eixo2.py)
+    "eixo2_dist": "eixo2_demanda_ottobacia.parquet",   # variantes da ETc de projeto (rodar_eixo2.py)
+    "eixo3": "eixo3_potencial_ottobacia.csv",     # resultado do Eixo 3 (scripts/rodar_eixo3.py)
+    "cenarios": "cenarios_ottobacia.parquet",     # cenários C1 a C5, ENSO e frações (rodar_cenarios.py)
+    "cenarios_resumo": "cenarios_resumo.csv",
+    "sobol": "sobol_indices.csv",                 # sensibilidade (rodar_sobol.py)
+    "sobol_amostras": "sobol_amostras.parquet",
 }
 
 

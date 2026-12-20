@@ -27,10 +27,19 @@ def dias_no_decendio(datas: pd.DatetimeIndex) -> np.ndarray:
 
 
 def curva_kc(n_dec: int, kc, fases) -> np.ndarray:
-    """Kc por decêndio do ciclo: inicial constante, subida até o pico, pico, queda até o final."""
+    """Kc por decêndio do ciclo (FAO-56): inicial constante, subida linear no desenvolvimento,
+    pico na fase intermediária e queda linear na final.
+
+    fases: frações do ciclo (inicial, desenvolvimento, intermediária, final). Com três frações
+    (formato antigo), o desenvolvimento ocupa 40% da segunda.
+    """
     k0, k1, k2 = kc
-    f1, f2, _ = fases
-    xs = [0.0, f1, f1 + 0.4 * f2, f1 + f2, 1.0]
+    if len(fases) == 4:
+        f1, f2, f3, _ = fases
+        xs = [0.0, f1, f1 + f2, f1 + f2 + f3, 1.0]
+    else:
+        f1, f2, _ = fases
+        xs = [0.0, f1, f1 + 0.4 * f2, f1 + f2, 1.0]
     ys = [k0, k0, k1, k1, k2]
     meio = (np.arange(n_dec) + 0.5) / n_dec
     return np.interp(meio, xs, ys)
@@ -113,6 +122,114 @@ def etc_projeto_lote(dec: pd.DataFrame, cult: dict, cads, isna_lim: float,
     etc_proj = np.where(crit, ed, -np.inf).max(axis=(1, 2))
     return pd.DataFrame({"etc_proj_mm_dia": etc_proj, "isna_min": im.min(axis=(1, 2)),
                          "n_criticos": crit.sum(axis=(1, 2))}, index=pd.Index(cads, name="cad_mm"))
+
+
+FASES_ENSO = ("el_nino", "neutra", "la_nina")
+
+
+def etc_projeto_dist(dec: pd.DataFrame, cult: dict, cads, limiares, janela: list[int] | None = None,
+                     fase_mes: pd.Series | None = None, percentis=(50, 80, 90)) -> dict:
+    """ETc de projeto (mm/dia) determinística e probabilística, numa passada só.
+
+    Para cada data de semeadura s da janela e cada ano y, ETc diária média por decêndio do ciclo
+    E[s, y, pos]. O período crítico (s, pos) é o de ISNA mediano entre anos abaixo do limiar
+    (se nenhum, o de menor ISNA), como no Cap. 7. A partir dele:
+      media    maior ETc média entre anos no período crítico (replicação do Cap. 7);
+      p<q>     percentil q, entre anos, da maior ETc do ano no período crítico (demanda probabilística);
+      enso     média e P80 da maior ETc do ano em cada fase do ENSO (fase do ciclo semeado no meio da janela);
+      mensal   o mesmo que media e p80, mas só com os decêndios críticos de cada mês do ano (12 valores).
+
+    cads: CADs (mm) a avaliar (eixo K); limiares: limiares de ISNA (eixo L).
+    Retorna dict de arrays: media (K, L), p (K, L, Q), enso_media/enso_p80 (K, L, 3),
+    mensal_media/mensal_p80 (K, L, 12); e "cads", "limiares".
+    """
+    datas = pd.DatetimeIndex(dec.index)
+    ndias = dias_no_decendio(datas)
+    ndec_ano = decendio_do_ano(datas)
+    anos_dec = datas.year.to_numpy()
+    p_all = dec["pr"].to_numpy(float)
+    eto_all = dec["ET"].to_numpy(float)
+    cads = np.asarray(cads, float)
+    lim = np.asarray(limiares, float)
+    n = max(1, round(cult["ciclo_dias"] / 10))
+    kc = curva_kc(n, cult["kc"], cult["fases_frac"])
+    janela = list(janela) if janela else janela_padrao(cult)
+    anos = np.unique(anos_dec)
+    ia = {a: i for i, a in enumerate(anos)}
+    S, Y, K = len(janela), len(anos), len(cads)
+
+    E = np.full((S, Y, n), np.nan)
+    im = np.full((K, S, n), np.inf)
+    mes = np.zeros((S, n), int)
+    for j, s in enumerate(janela):
+        mes[j] = ((s - 1 + np.arange(n)) % 36) // 3 + 1
+        i0 = np.flatnonzero(ndec_ano == s)
+        i0 = i0[i0 + n <= len(p_all)]
+        if i0.size == 0:
+            continue
+        idx = i0[:, None] + np.arange(n)
+        etc = kc * eto_all[idx]
+        etr = balanco_lote(p_all[idx][None], etc[None], cads[:, None])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            isna = np.where(etc[None] > 0, etr / etc[None], 1.0)
+        im[:, j] = np.median(isna, axis=1)
+        E[j, [ia[a] for a in anos_dec[i0]]] = etc / ndias[idx]
+    if not np.isfinite(im).any():
+        raise ValueError("série curta para o ciclo")
+
+    crit = im[:, None] < lim[None, :, None, None]                 # (K, L, S, n)
+    flat = im.reshape(K, -1)
+    menor = np.zeros_like(flat, dtype=bool)
+    menor[np.arange(K), flat.argmin(axis=1)] = True
+    menor = menor.reshape(K, 1, S, n)
+    sem = ~crit.any(axis=(2, 3), keepdims=True)
+    crit = np.where(sem, menor, crit)
+
+    with np.errstate(all="ignore"):
+        Em = np.nanmean(E, axis=1)                                 # (S, n)
+        media = np.where(crit, Em, -np.inf).max(axis=(2, 3))
+        # (K, L, Y): maior ETc do ano no período crítico
+        D = np.where(crit[:, :, :, None, :], E[None, None], np.nan)
+        Dy = np.nanmax(D, axis=(2, 4))
+        p = np.stack([np.nanpercentile(Dy, q, axis=-1) for q in percentis], axis=-1)
+
+        # fase do ENSO do ciclo semeado no decêndio central da janela, por ano
+        if fase_mes is None:
+            from .enso import fases as _f
+            fase_mes = _f()
+        s_c = janela[len(janela) // 2]
+        m_ini = (s_c - 1) // 3 + 1
+        n_meses = max(1, round(cult["ciclo_dias"] / 30))
+        fase_ano = np.array([_fase_ciclo(a, m_ini, n_meses, fase_mes) for a in anos])
+        enso_media = np.full((K, len(lim), 3), np.nan)
+        enso_p80 = np.full((K, len(lim), 3), np.nan)
+        for i, f in enumerate(FASES_ENSO):
+            sel = fase_ano == f
+            if sel.sum() >= 3:
+                enso_media[..., i] = np.nanmean(Dy[..., sel], axis=-1)
+                enso_p80[..., i] = np.nanpercentile(Dy[..., sel], 80, axis=-1)
+
+        mensal_media = np.zeros((K, len(lim), 12))
+        mensal_p80 = np.zeros((K, len(lim), 12))
+        for m in range(1, 13):
+            cm = crit & (mes == m)[None, None]
+            if not cm.any():
+                continue
+            mensal_media[..., m - 1] = np.maximum(np.where(cm, Em, -np.inf).max(axis=(2, 3)), 0)
+            Dm = np.nanmax(np.where(cm[:, :, :, None, :], E[None, None], np.nan), axis=(2, 4))
+            mensal_p80[..., m - 1] = np.nan_to_num(np.nanpercentile(Dm, 80, axis=-1), nan=0.0)
+    return {"media": media, "p": p, "percentis": np.asarray(percentis), "enso_media": enso_media,
+            "enso_p80": enso_p80, "mensal_media": mensal_media, "mensal_p80": mensal_p80,
+            "cads": cads, "limiares": lim, "n_anos_fase": np.array([(fase_ano == f).sum() for f in FASES_ENSO])}
+
+
+def _fase_ciclo(ano: int, mes_ini: int, n_meses: int, fase_mes: pd.Series) -> str:
+    meses = pd.date_range(pd.Timestamp(int(ano), int(mes_ini), 1), periods=n_meses, freq="MS")
+    v = fase_mes.reindex(meses).dropna()
+    if v.empty:
+        return "neutra"
+    c = v.value_counts()
+    return str(c.index[0]) if c.iloc[0] > len(v) / 2 else "neutra"
 
 
 def etc_projeto_cultura(dec: pd.DataFrame, cult: dict, cad: float, isna_lim: float,
