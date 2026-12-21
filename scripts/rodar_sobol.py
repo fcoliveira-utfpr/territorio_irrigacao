@@ -16,6 +16,8 @@ N = 1024 (índices de primeira ordem e totais), análise de Sobol com 1000 reamo
 
 Com o argumento "fixa", a política fica fixa no cenário C2 (fracao_q95 = 0,5 e f_reserv = 0) e só os
 8 parâmetros agronômicos, climáticos e de base de terra variam (incerteza em torno de uma política).
+Com "fixa q95", entra também q95_mult (0,8 a 1,2), um viés uniforme da Q95 regionalizada da ANA em todo o
+estado (as retiradas atuais ficam fixas), e as saídas levam o sufixo _politica_fixa_q95.
 
 Grava resultados/sobol_indices[_politica_fixa].csv e resultados/sobol_amostras[_politica_fixa].parquet.
 Uso: python scripts/rodar_sobol.py [N] [fixa]
@@ -47,6 +49,8 @@ PROBLEMA = {
 MOSAICO = ("fora", "lavoura", "pastagem")
 POLITICA_C2 = (0.5, 0.0)
 PROBLEMA_FIXA = {"num_vars": 8, "names": PROBLEMA["names"][:8], "bounds": PROBLEMA["bounds"][:8]}
+PROBLEMA_FIXA_Q95 = {"num_vars": 9, "names": PROBLEMA["names"][:8] + ["q95_mult"],
+                     "bounds": PROBLEMA["bounds"][:8] + [[0.8, 1.2]]}
 
 
 def grades(m: Modelo) -> np.ndarray:
@@ -82,13 +86,14 @@ def avaliar(m: Modelo, g: np.ndarray, X: np.ndarray, lote: int = 256, rede: str 
         bloco = X[ini:ini + lote]
         cols = {k: [] for k in ("a_int", "qu_int", "a_exp", "qu_exp", "disp")}
         for x in bloco:
-            ea, h, q, lim, kc, cad, iasr, mos, fr, fres = x
+            ea, h, q, lim, kc, cad, iasr, mos, fr, fres = x[:10]
+            qm = x[10] if len(x) > 10 else 1.0
             etc = etc_amostra(m, g, cad, lim, q)
             qu = m.qu_culturas(etc, ea, h, kc)
             a_int, qu_int, a_exp, qu_exp = m.areas_e_qu(
                 qu, sucessao=True, iasr="g123" if iasr < 0.5 else "g12",
                 mosaico=MOSAICO[min(int(mos), 2)])
-            for k, v in zip(cols, (a_int, qu_int, a_exp, qu_exp, m.fracao(fr) * m.q95 + fres * excedente * 6 / 12)):
+            for k, v in zip(cols, (a_int, qu_int, a_exp, qu_exp, qm * (m.fracao(fr) * m.q95 + fres * excedente * 6 / 12))):
                 cols[k].append(np.broadcast_to(v, (m.n,)))
         st = {k: np.stack(v, axis=1) for k, v in cols.items()}
         r = m.alocar(st["disp"], st["a_int"], st["qu_int"], st["a_exp"], st["qu_exp"], rede=rede)
@@ -102,16 +107,22 @@ def avaliar(m: Modelo, g: np.ndarray, X: np.ndarray, lote: int = 256, rede: str 
 def main():
     args = sys.argv[1:]
     fixa = "fixa" in args
+    com_q95 = fixa and "q95" in args
     nums = [a for a in args if a.isdigit()]
     N = int(nums[0]) if nums else 1024
-    prob = PROBLEMA_FIXA if fixa else PROBLEMA
-    suf = "_politica_fixa" if fixa else ""
+    prob = PROBLEMA_FIXA_Q95 if com_q95 else PROBLEMA_FIXA if fixa else PROBLEMA
+    suf = "_politica_fixa_q95" if com_q95 else "_politica_fixa" if fixa else ""
     cfg = yaml.safe_load((RAIZ / "config.yaml").read_text())
     m = Modelo(cfg, ler("eixo1", "eixo1_areas_ottobacia.csv"),
                ler("eixo2_dist", "eixo2_demanda_ottobacia.parquet"))
     g = grades(m)
     X = saltelli.sample(prob, N, calc_second_order=False)   # sequência de Sobol: determinística
-    Xm = np.c_[X, np.tile(POLITICA_C2, (len(X), 1))] if fixa else X
+    if com_q95:
+        Xm = np.c_[X[:, :8], np.tile(POLITICA_C2, (len(X), 1)), X[:, 8]]
+    elif fixa:
+        Xm = np.c_[X, np.tile(POLITICA_C2, (len(X), 1))]
+    else:
+        Xm = X
     t = time.time()
     Y = avaliar(m, g, Xm, rede=cfg["oferta"].get("regra_rede", "consistente"))
     print(f"{len(X)} avaliações em {(time.time() - t) / 60:.1f} min")
