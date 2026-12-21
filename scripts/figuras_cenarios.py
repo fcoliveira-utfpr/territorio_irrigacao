@@ -30,11 +30,12 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 sys.path.insert(0, str(RAIZ / "scripts"))
 from potirr import dados  # noqa: E402
-from figuras_eixo2 import CMAP, GRADE, TINTA, TINTA2, barra, geometrias, moldura  # noqa: E402
+from figuras_eixo2 import GRADE, TINTA, TINTA2, geometrias  # noqa: E402
+import mapa_base as mb  # noqa: E402
 
 SAIDA = RAIZ / "figuras"
 LANG = "pt"
-EN = {'Cap. 7\n(publicado)': 'Chapter 7\n(published)', 'Área adicional irrigável (milhões de ha)': 'Additional irrigable area (Mha)', 'Q95 integral, T = 21 h': 'Full Q95, T = 21 h', 'C1\nQ95 integral': 'C1\nfull Q95', 'Intensificação (AAII)': 'Intensification (AAII)', 'Expansão sobre pastagem (AAIE)': 'Expansion over pasture (AAIE)', 'Total com': 'Total with', 'Demanda P80 com sucessão de culturas, alocação coerente na rede': 'P80 demand with crop succession, network-consistent allocation', 'C1, Q95 integral': 'C1, full Q95', 'milhões de ha': 'Mha', 'Área adicional irrigável (% da ottobacia)': 'Additional irrigable area (% of ottobasin)', 'Replicação: ETc média, média PAM das culturas': 'Replication, mean ETc, PAM mean of crops', 'Modelo aprimorado: ETc P80 do sistema com sucessão': 'Improved model, P80 ETc of the succession system', 'qu do sistema, P80 (L s⁻¹ ha⁻¹)': 'System qu, P80 (L s⁻¹ ha⁻¹)', 'Demanda por fase': 'Demand by phase', 'Demanda da fase, Q95 de todos os anos': 'Phase demand, all-years Q95', 'Demanda e Q95 da fase': 'Phase demand and phase Q95', 'AAII + AAIE (milhões de ha)': 'AAII + AAIE (Mha)', 'Área irrigável no C2 (Q95 50% estadual, 100% federal)': 'Irrigable area in C2 (Q95 50% state, 100% federal)', 'NC final': 'Final NC', 'Ottobacias (%)': 'Ottobasins (%)', 'Comprometimento da vazão de referência após a alocação': 'Commitment of the reference flow after allocation', 'Vigor baixo': 'Low vigour', 'Vigor médio': 'Medium vigour', 'Vigor alto ou sem dado': 'High vigour or no data', 'Expansão sobre pastagem (%)': 'Expansion over pasture (%)', 'Pastagem convertida, por vigor': 'Converted pasture by vigour', 'Percentil da demanda': 'Demand percentile', 'Limiar de ISNA': 'ISNA threshold', 'Limite de aptidão': 'Suitability groups', 'Regra do mosaico': 'Mosaic rule', 'Fração da Q95 estadual': 'State fraction of Q95', 'Fração reservada': 'Storage fraction', 'Índice total (ST)': 'Total index (ST)', 'Primeira ordem (S1)': 'First order (S1)', 'Índice de Sobol': 'Sobol index', 'Área adicional irrigável total': 'Total additional irrigable area', 'Amostras': 'Samples', 'Dez a fev (soja)': 'Dec to Feb (soybean)', 'Mar a mai (milho 2ª safra)': 'Mar to May (off-season maize)', 'Jun a ago (trigo, cana)': 'Jun to Aug (wheat, sugarcane)', 'Outros meses ou sem lavoura': 'Other months or no cropland', 'Mês de maior comprometimento no cenário C5 (Q95 mensal, 50% estadual, 100% federal)': 'Month of largest commitment in scenario C5 (monthly Q95, 50% state, 100% federal)', 'R0\nreplicação': 'R0\nreplication', 'R1\n+ sucessão': 'R1\n+ succession', 'R2\n+ demanda P80': 'R2\n+ P80 demand', 'C1\n+ alocação\ncoerente na rede': 'C1\n+ network-\nconsistent rule', 'C2\n50% Q95': 'C2\n50% Q95', 'C3\nQ7,10': 'C3\nQ7,10', 'C4\n50% Q95\n+ reservação': 'C4\n50% Q95\n+ storage', 'C5\n50% Q95\nmensal': 'C5\n50% Q95\nmonthly', 'Neutra': 'Neutral', 'Política fixa em C2 (50% da Q95 estadual, sem reservação)': 'Policy fixed at C2 (50% of state Q95, no storage)'}
+EN = {'Cap. 7\n(publicado)': 'Chapter 7\n(published)', 'Área adicional irrigável (milhões de ha)': 'Additional irrigable area (Mha)', 'Q95 integral, T = 21 h': 'Full Q95, T = 21 h', 'C1\nQ95 integral': 'C1\nfull Q95', 'Intensificação (AAII)': 'Intensification (AAII)', 'Expansão sobre pastagem (AAIE)': 'Expansion over pasture (AAIE)', 'Total com': 'Total with', 'Demanda P80 com sucessão de culturas, alocação coerente na rede': 'P80 demand with crop succession, network-consistent allocation', 'C1, Q95 integral': 'C1, full Q95', 'milhões de ha': 'Mha', 'Área adicional irrigável (% da ottobacia)': 'Additional irrigable area (% of ottobasin)', 'Replicação, ETc média das culturas': 'Replication, mean crop ETc', 'Modelo aprimorado, ETc P80 com sucessão': 'Improved model, P80 ETc with succession', 'qu do sistema, P80 (L s⁻¹ ha⁻¹)': 'System qu, P80 (L s⁻¹ ha⁻¹)', 'Demanda por fase': 'Demand by phase', 'Demanda da fase, Q95 de todos os anos': 'Phase demand, all-years Q95', 'Demanda e Q95 da fase': 'Phase demand and phase Q95', 'AAII + AAIE (milhões de ha)': 'AAII + AAIE (Mha)', 'Área irrigável no C2 (Q95 50% estadual, 100% federal)': 'Irrigable area in C2 (Q95 50% state, 100% federal)', 'NC final': 'Final NC', 'Ottobacias (%)': 'Ottobasins (%)', 'Comprometimento da vazão de referência após a alocação': 'Commitment of the reference flow after allocation', 'Vigor baixo': 'Low vigour', 'Vigor médio': 'Medium vigour', 'Vigor alto ou sem dado': 'High vigour or no data', 'Expansão sobre pastagem (%)': 'Expansion over pasture (%)', 'Pastagem convertida, por vigor': 'Converted pasture by vigour', 'Percentil da demanda': 'Demand percentile', 'Limiar de ISNA': 'ISNA threshold', 'Limite de aptidão': 'Suitability groups', 'Regra do mosaico': 'Mosaic rule', 'Fração da Q95 estadual': 'State fraction of Q95', 'Fração reservada': 'Storage fraction', 'Índice total (ST)': 'Total index (ST)', 'Primeira ordem (S1)': 'First order (S1)', 'Índice de Sobol': 'Sobol index', 'Área adicional irrigável total': 'Total additional irrigable area', 'Amostras': 'Samples', 'Dez a fev (soja)': 'Dec to Feb (soybean)', 'Mar a mai (milho 2ª safra)': 'Mar to May (off-season maize)', 'Jun a ago (trigo, cana)': 'Jun to Aug (wheat, sugarcane)', 'Outros meses ou sem lavoura': 'Other months or no cropland', 'Mês de maior comprometimento no cenário C5 (Q95 mensal, 50% estadual, 100% federal)': 'Month of largest commitment in scenario C5 (monthly Q95, 50% state, 100% federal)', 'R0\nreplicação': 'R0\nreplication', 'R1\n+ sucessão': 'R1\n+ succession', 'R2\n+ demanda P80': 'R2\n+ P80 demand', 'C1\n+ alocação\ncoerente na rede': 'C1\n+ network-\nconsistent rule', 'C2\n50% Q95': 'C2\n50% Q95', 'C3\nQ7,10': 'C3\nQ7,10', 'C4\n50% Q95\n+ reservação': 'C4\n50% Q95\n+ storage', 'C5\n50% Q95\nmensal': 'C5\n50% Q95\nmonthly', 'Neutra': 'Neutral', 'mediana': 'median', 'qu do sistema, P80 (L s⁻¹ ha⁻¹)': 'System qu, P80 (L s⁻¹ ha⁻¹)', 'Política fixa em C2 (50% da Q95 estadual, sem reservação)': 'Policy fixed at C2 (50% of state Q95, no storage)'}
 S1, S2, S3, CINZA = "#257de0", "#f47230", "#00b894", "#d9d9d9"
 NOME_CEN = {"R0": "R0\nreplicação", "R1": "R1\n+ sucessão", "R2": "R2\n+ demanda P80",
             "C1": "C1\n+ alocação\ncoerente na rede",
@@ -113,23 +114,54 @@ def fig14(s, cfg):
     plt.close(fig)
 
 
+def _mapa(ax, pr, i=0, n=1, rotulos=None, cols=1):
+    """Base cartográfica (vizinhos, oceano, rios, graus) em torno do painel i de n."""
+    linha, col = divmod(i, cols)
+    linhas = -(-n // cols)
+    mb.frente(ax, pr, LANG, rotulos=(i == 0) if rotulos is None else rotulos,
+              escala=(i == n - 1), norte=(i == n - 1), xlab=(linha == linhas - 1), ylab=(col == 0))
+
+
+def _painel(ax, letra, texto):
+    ax.set_title(f"({letra}) {texto}", loc="left", fontsize=8.5, pad=4)
+
+
+def _barra_classes(fig, cax, cmap, norm, rotulo, ticks, horizontal=True):
+    sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
+    cb = fig.colorbar(sm, cax=cax, extend=getattr(norm, "extend", "neither"), orientation="horizontal" if horizontal else "vertical",
+                      ticks=ticks, spacing="uniform" if isinstance(norm, BoundaryNorm) else "proportional")
+    cb.set_label(rotulo, color=TINTA, fontsize=8)
+    cb.outline.set_visible(False)
+    cb.ax.tick_params(color=TINTA2, labelcolor=TINTA2, labelsize=7, length=2)
+    return cb
+
+
+# área irrigável (% da ottobacia): rampa sequencial verde em sete classes
+CLASSES = [0, 1, 2, 5, 10, 20, 40, 100]
+VERDE = ListedColormap(plt.get_cmap("YlGn")(np.linspace(0.10, 1.0, len(CLASSES) - 1)))
+VERDE.set_bad("#ececec")
+
+
 def fig15(r, g, pr, cfg):
     h0 = cfg["demanda"]["horas_dia"]
     cen = ["C1", "C2", "C3", "C5"]
-    fig, axs = plt.subplots(2, 2, figsize=(9, 6.4))
-    norm = BoundaryNorm([0, 2, 5, 10, 20, 40, 60], CMAP.N, extend="max")
     area = g.set_index("cotrecho").area / 1e4
-    for ax, c in zip(axs.ravel(), cen):
+    gg = g.to_crs(mb.CRS)
+    fig, axs = plt.subplots(2, 2, figsize=(9.6, 7.0), gridspec_kw=dict(wspace=0.04, hspace=0.06))
+    norm = BoundaryNorm(CLASSES, VERDE.N)
+    for i, (ax, c) in enumerate(zip(axs.ravel(), cen)):
         t = r[(r.horas == h0) & (r.cenario == c)].set_index("cotrecho")
-        gg = g.copy()
-        gg["v"] = (100 * (t["aaii_ha"] + t["aaie_ha"]) / area.reindex(t.index)).reindex(gg.cotrecho).to_numpy()
-        gg.plot(column="v", ax=ax, cmap=CMAP, norm=norm, linewidth=0, missing_kwds={"color": "#efefef"})
-        moldura(ax, pr)
+        v = (100 * (t["aaii_ha"] + t["aaie_ha"]) / area.reindex(t.index)).reindex(gg.cotrecho).to_numpy()
+        mb.fundo(ax, LANG)
+        gg.assign(v=v).plot(column="v", ax=ax, cmap=VERDE, norm=norm, linewidth=0, zorder=2,
+                            missing_kwds={"color": "#ececec", "zorder": 2})
+        _mapa(ax, pr, i, 4, cols=2)
         tot = (t["aaii_ha"] + t["aaie_ha"]).sum() / 1e6
         nome = tr("C1, Q95 integral") if c == "C1" else tr(NOME_CEN[c]).replace(chr(10), ", ")
-        ax.set_title(f"{nome}, {br(tot)} " + tr("milhões de ha"), loc="left", fontsize=9)
-    cax = fig.add_axes([0.93, 0.25, 0.015, 0.5])
-    barra(fig, None, norm, tr("Área adicional irrigável (% da ottobacia)"), cax=cax, extend="max")
+        _painel(ax, "abcd"[i], f"{nome}, {br(tot)} " + tr("milhões de ha"))
+    mb.encarte(fig, axs[0, 1], (0.74, 0.70, 0.26, 0.30))
+    cax = fig.add_axes([0.30, 0.045, 0.42, 0.016])
+    _barra_classes(fig, cax, VERDE, norm, tr("Área adicional irrigável (% da ottobacia)"), CLASSES)
     fig.savefig(SAIDA / "fig15_mapas_cenarios.png")
     plt.close(fig)
 
@@ -138,18 +170,25 @@ def fig16(r, g, pr, cfg):
     h0 = cfg["demanda"]["horas_dia"]
     t = r[(r.horas == h0) & (r.cenario == "C2")].set_index("cotrecho")
     r0 = r[(r.horas == h0) & (r.cenario == "R0")].set_index("cotrecho")
-    fig, axs = plt.subplots(1, 2, figsize=(10, 3.8))
+    gg = g.to_crs(mb.CRS)
+    fig, axs = plt.subplots(1, 2, figsize=(10.4, 4.2), gridspec_kw=dict(wspace=0.04))
     v = np.r_[t["qu_int_ls_ha"], r0["qu_int_ls_ha"]]
-    norm = Normalize(np.nanpercentile(v, 2), np.nanpercentile(v, 98))
-    for ax, d, tit in ((axs[0], r0, tr("Replicação: ETc média, média PAM das culturas")),
-                       (axs[1], t, tr("Modelo aprimorado: ETc P80 do sistema com sucessão"))):
-        gg = g.copy()
-        gg["v"] = d["qu_int_ls_ha"].reindex(gg.cotrecho).to_numpy()
-        gg.plot(column="v", ax=ax, cmap=CMAP, norm=norm, linewidth=0)
-        moldura(ax, pr)
-        ax.set_title(tit, loc="left", fontsize=9)
-    cax = fig.add_axes([0.92, 0.2, 0.012, 0.6])
-    barra(fig, None, norm, "qu (L s⁻¹ ha⁻¹)", cax=cax)
+    lim = np.nanpercentile(v, [2, 98])
+    passo = 0.05
+    bordas = np.round(np.arange(np.floor(lim[0] / passo) * passo, lim[1] + passo, passo), 2)
+    laranja = ListedColormap(plt.get_cmap("YlOrBr")(np.linspace(0.04, 1.0, len(bordas) + 1)))
+    norm = BoundaryNorm(bordas, laranja.N, extend="both")
+    for i, (ax, d, tit) in enumerate(((axs[0], r0, tr("Replicação, ETc média das culturas")),
+                                      (axs[1], t, tr("Modelo aprimorado, ETc P80 com sucessão")))):
+        mb.fundo(ax, LANG)
+        gg.assign(v=d["qu_int_ls_ha"].reindex(gg.cotrecho).to_numpy()).plot(
+            column="v", ax=ax, cmap=laranja, norm=norm, linewidth=0, zorder=2,
+            missing_kwds={"color": "#ececec", "zorder": 2})
+        _mapa(ax, pr, i, 2, cols=2, rotulos=(i == 1))
+        _painel(ax, "ab"[i], f"{tit} ({tr('mediana')} {br(np.nanmedian(d['qu_int_ls_ha']))})")
+    mb.encarte(fig, axs[0], (0.74, 0.70, 0.26, 0.30))
+    cax = fig.add_axes([0.30, 0.02, 0.42, 0.03])
+    _barra_classes(fig, cax, laranja, norm, "qu (L s⁻¹ ha⁻¹)", bordas[::2])
     fig.savefig(SAIDA / "fig16_qu_sistema.png")
     plt.close(fig)
 
@@ -268,14 +307,19 @@ def fig20(r, g, pr, cfg):
     cls = pd.Series(np.nan, index=m.index)
     for i, ms in enumerate(grupos.values()):
         cls[m.isin(ms)] = i
-    gg = g.copy()
+    gg = g.to_crs(mb.CRS)
     gg["v"] = cls.reindex(gg.cotrecho).to_numpy()
-    fig, ax = plt.subplots(figsize=(7, 4.6))
-    gg[gg.v.isna()].plot(ax=ax, color=CINZA, linewidth=0)
-    gg[gg.v.notna()].plot(column="v", ax=ax, cmap=ListedColormap(cores), vmin=-0.5, vmax=2.5, linewidth=0)
-    moldura(ax, pr)
-    leg = [Patch(color=c, label=k) for k, c in zip(grupos, cores)] + [Patch(color=CINZA, label=tr("Outros meses ou sem lavoura"))]
-    ax.legend(handles=leg, frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, 0), ncol=2)
+    fig, ax = plt.subplots(figsize=(7.4, 5.4))
+    mb.fundo(ax, LANG)
+    gg[gg.v.isna()].plot(ax=ax, color=CINZA, linewidth=0, zorder=2)
+    gg[gg.v.notna()].plot(column="v", ax=ax, cmap=ListedColormap(cores), vmin=-0.5, vmax=2.5, linewidth=0,
+                          zorder=2)
+    mb.frente(ax, pr, LANG, rio_cor="#3d3d3d")
+    mb.encarte(fig, ax, (0.735, 0.70, 0.265, 0.30))
+    n = cls.value_counts()
+    rot = [f"{k}, {100 * n.get(i, 0) / len(gg):.0f}%" for i, k in enumerate(grupos)]
+    leg = [Patch(color=c, label=k) for k, c in zip(rot, cores)] + [Patch(color=CINZA, label=tr("Outros meses ou sem lavoura"))]
+    ax.legend(handles=leg, frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.07), ncol=2)
     ax.set_title(tr("Mês de maior comprometimento no cenário C5 (Q95 mensal, 50% estadual, 100% federal)"), loc="left", fontsize=9)
     fig.savefig(SAIDA / "fig20_mes_limitante.png")
     plt.close(fig)
@@ -289,7 +333,8 @@ def main():
     cfg = yaml.safe_load((RAIZ / "config.yaml").read_text())
     r = ler("cenarios", "cenarios_ottobacia.parquet")
     s = ler("cenarios_resumo", "cenarios_resumo.csv")
-    g, pr = geometrias()
+    g, _ = geometrias()
+    pr = mb.parana().geometry
     fig13(s, cfg)
     fig14(s, cfg)
     fig15(r, g, pr, cfg)
