@@ -1,65 +1,114 @@
-# territorio_irrigacao
+# Surface-water irrigation potential of Paraná State, Brazil
 
-Potencial de irrigação com água superficial no Paraná por ottobacia (BHO 2017), replicando o método do Capítulo 7 de *Agricultura irrigada no Brasil: políticas públicas* (Dourado Neto et al., GPP/Esalq), com dados do MapBiomas, BR-DWGD, ZARC e ANA.
+Code and data for the article **"Surface-water irrigation potential of Paraná State, Brazil, under water allocation rules, crop succession and ENSO variability"** (Oliveira et al., in preparation).
 
-## Estrutura
+How much cropland and pasture in Paraná could be irrigated with river water under the allocation rules in force? The model answers this for each of the **13,850 ottobasins** of the state (ANA BHO 2017, 5k level). It follows the three axes of the national assessment of irrigation potential (Dourado Neto et al., 2022): arable land, crop water demand and water availability. It then extends them with:
+
+- **Crop succession.** The model uses soybean followed by off-season maize and other systems inferred from MapBiomas, not single crops.
+- **Probabilistic design demand.** The design demand is the 80th percentile ETc from a dekadal water balance on 65 years of BR-DWGD gridded weather.
+- **Supply scenarios.** They cover the annual, monthly and ENSO-phase Q95, and the Q95 ratios are regionalized from 155 CAMELS-BR gauges.
+- **Allocation rules in force.** State rivers get 50% of the Q95 and federal rivers 100% (ANA Resolution 236/2024).
+- **Network-consistent allocation.** New withdrawals never overcommit a downstream reach, and a linear-programming maximum gives the upper limit (HiGHS).
+- **Sobol sensitivity analysis.** Ten parameters are varied, and a second run holds the allocation policy fixed.
+
+<p align="center">
+  <img src="figuras/en/fig15_mapas_cenarios.png" width="85%" alt="Additional irrigable area by ottobasin in four supply scenarios">
+</p>
+
+## Main results
+
+| | Additional irrigable area |
+|---|---|
+| Rules in force (C2), proportional sharing | **0.56 Mha** (0.35 intensification + 0.21 expansion) |
+| Rules in force, linear-programming maximum | **0.75 Mha** |
+| C2 plus storage of 10% of the wet-season surplus (C4) | 0.73 Mha |
+| C2 with 90% uncertainty range (agronomic parameters and Q95 error) | 0.45 to 0.73 Mha |
+
+- Crop succession and the P80 design demand raise the design unit flow from 0.74 to 0.88 L s⁻¹ ha⁻¹.
+- The node-by-node allocation rule overcommits about one fifth of the ottobasins.
+- Storage or monthly permits raise the potential by about 30%, more than raising the state fraction from 50% to 70% of the Q95.
+- Storage and allocation fraction explain 71% of the variance in irrigable area.
+- One quarter of the potential lies on hydropower reservoirs and one sixth on federal rivers.
+
+## Figures of the article
+
+The English figures are in [`figuras/en/`](figuras/en/) and the Portuguese ones in [`figuras/`](figuras/).
+
+| Article | File | Content |
+|---|---|---|
+| Fig. 1 | `fig16_qu_sistema.png` | Design unit flow: mean crop ETc vs P80 ETc of succession systems |
+| Fig. 2 | `fig14_cenarios_oferta.png` | Additional irrigable area by supply scenario |
+| Fig. 3 | `fig15_mapas_cenarios.png` | Maps of the potential in C1, C2, C3 and C5 |
+| Fig. 4 | `fig20_mes_limitante.png` | Month of largest commitment (C5) |
+| Fig. 5 | `fig17_enso.png` | Design unit flow and supply by ENSO phase |
+| Fig. 6 | `fig18_sustentabilidade.png` | Commitment levels and pasture vigour |
+| Fig. 7 | `fig19_sobol.png` | Sobol indices, ten parameters |
+| Fig. 8 | `fig21_sobol_politica_fixa.png` | Sobol indices with the policy fixed at C2 |
+
+## Repository layout
 
 ```
-config.yaml            parâmetros e fontes de dados
-src/potirr/
-  rede_bho.py          acumulação de montante para jusante na rede BHO
-  potencial.py         nível de comprometimento e área adicional irrigável (eq. 1 a 4)
-  demanda.py           balanço hídrico decendial, ISNA e vazão unitária de projeto
-  zarc.py              janelas de semeadura por município (tábua de risco ZARC)
-  eixo1_area.py        área agricultável por ottobacia (grade de 30 m, processamento local)
-  eixo2.py             ETc de projeto (média, percentis, fases ENSO, meses) por cultura e ottobacia
-  enso.py              ONI (NOAA CPC) e fases El Niño, neutra e La Niña
-  oferta.py            regionalização das razões de vazão do CAMELS-BR e cenários de oferta C1 a C5
-  modelo.py            sistemas de sucessão, alocação na rede (regra do Cap. 7 ou coerente) e vigor da pastagem
-  clima.py             chuva e ETo via brdwgd
-  dados.py             download dos arquivos do Release (cache em ~/.cache/potirr)
-scripts/
-  preparar_recortes.py     recortes do PR das bases nacionais (ANA, Embrapa, ZARC, IBGE)
-  preparar_rasters_gee.py  rasters e vetores do GEE por consulta interativa (MapBiomas Col. 11, DEM, AWC)
-  preparar_protegidas.py   CNUC e FUNAI
-  preparar_vazoes_camels.py razões de vazão por estação a partir do CAMELS-BR v1.2
-  rodar_eixo1.py           Eixo 1, grava resultados/eixo1_areas_ottobacia.csv
-  rodar_eixo2.py           Eixo 2, grava resultados/eixo2_qu_ottobacia.csv e eixo2_demanda_ottobacia.parquet
-  rodar_eixo3.py           Eixo 3 na forma do Cap. 7 (frações da Q95)
-  rodar_cenarios.py        replicação (R0 a R2), cenários de oferta (C1 a C5), frações e ENSO
-  rodar_sobol.py           análise de sensibilidade de Sobol (10 parâmetros, N = 1024; "fixa" fixa a política em C2)
-  analises_revisao.py      decomposição da diferença para o Cap. 7, máximo por programação linear, rios federais
-  validar_vazoes.py        validação cruzada das razões de vazão e bootstrap das razões do ENSO (CAMELS-BR)
-  figuras_dados.py         figuras dos dados de entrada (figuras/dados/)
-  figuras_eixo1.py, figuras_eixo2.py, figuras_eixo3.py, figuras_cenarios.py   figuras dos resultados (figuras/)
-tests/                 testes com rede e clima sintéticos
+config.yaml              parameters and data sources
+src/potirr/              model package
+  eixo1_area.py          axis 1: arable land by ottobasin (30 m grid)
+  demanda.py, zarc.py    dekadal water balance, ISNA and ZARC sowing windows
+  eixo2.py, clima.py     axis 2: design ETc by crop (mean, percentiles, ENSO phases, months)
+  enso.py                ONI (NOAA CPC) and ENSO phases
+  oferta.py              axis 3: regionalized flow ratios and supply scenarios C1 to C5
+  modelo.py              succession systems, network allocation and pasture vigour
+  rede_bho.py            upstream-to-downstream accumulation on the BHO network
+  potencial.py           commitment level and additional irrigable area
+  dados.py               download and cache of the release files
+scripts/                 data preparation, runs, analyses and figures
+tests/                   tests with synthetic network and climate
+figuras/                 figures (Portuguese), figuras/en/ (English)
 ```
 
-## Dados
+## Data
 
-Todos os dados de entrada (recortes para o PR) e os resultados por ottobacia ficam no Release [dados-v1](https://github.com/fcoliveira-utfpr/territorio_irrigacao/releases/tag/dados-v1), não no repositório. O código baixa cada arquivo na primeira vez que precisa dele, confere o sha256 e guarda em `~/.cache/potirr` (pode ser apagado a qualquer momento). Fontes e licenças estão nas notas do release.
+The input clips for Paraná and the results by ottobasin are in release [**dados-v1**](https://github.com/fcoliveira-utfpr/territorio_irrigacao/releases/tag/dados-v1), not in the repository. The code downloads each file the first time it is needed, checks its sha256 and caches it in `~/.cache/potirr`. The sources and licences are listed in the release notes. The inputs are:
+
+- MapBiomas Collection 11;
+- BR-DWGD;
+- the ANA BHO 2017 and water balance;
+- CAMELS-BR;
+- ZARC;
+- IBGE PAM;
+- CNUC and FUNAI protected areas.
+
+## Reproducing the results
 
 ```bash
-python scripts/rodar_eixo1.py      # ~5 min
-python scripts/rodar_eixo2.py      # clima do BR-DWGD na primeira vez
-python scripts/rodar_cenarios.py   # poucos minutos
-python scripts/rodar_sobol.py 1024 # ~3 min
-python scripts/rodar_sobol.py 1024 fixa      # política fixa em C2, ~2 min
-python scripts/analises_revisao.py           # ~15 s
-python scripts/validar_vazoes.py PASTA_CAMELS  # séries diárias do CAMELS-BR (Zenodo), ~4 min
+pip install brdwgd geopandas pyogrio rasterio "affine<3" matplotlib pyyaml pytest scipy
+pip install SALib==1.4.8 --no-deps        # keeps the installed numpy
+pytest -q tests
+
+python scripts/rodar_eixo1.py              # axis 1, ~5 min
+python scripts/rodar_eixo2.py              # axis 2 (downloads BR-DWGD climate the first time)
+python scripts/rodar_cenarios.py           # supply scenarios C1 to C5, F and ENSO
+python scripts/analises_revisao.py         # linear-programming maximum and federal reaches, ~15 s
+python scripts/analise_reservacao.py       # storage scenario in volume (C4, C4-state)
+python scripts/analise_bracos_reservatorio.py   # sensitivity to hydropower reservoir arms
+python scripts/rodar_sobol.py 1024         # Sobol, 10 parameters, ~3 min
+python scripts/rodar_sobol.py 1024 fixa    # policy fixed at C2, ~2 min
+python scripts/rodar_sobol.py 1024 fixa q95   # policy fixed, with a Q95 multiplier
+python scripts/validar_vazoes.py CAMELS_DIR   # cross-validation of flow ratios, ~4 min
 python scripts/figuras_dados.py && python scripts/figuras_eixo1.py && python scripts/figuras_eixo2.py
 python scripts/figuras_eixo3.py && python scripts/figuras_cenarios.py
 ```
 
-A alocação padrão é coerente na rede: o fator de redução de cada ottobacia é o menor entre ela e todas as ottobacias a jusante, de modo que a irrigação adicional não leva nenhuma ottobacia acima de 100% de comprometimento (as que passam de 100% já estão assim só com os usos atuais). Para usar a regra do Cap. 7, defina `oferta.regra_rede: cap7` no config.yaml. Os cenários R0 a R2 sempre usam a regra do Cap. 7. A regra coerente é proporcional (todas as ottobacias a montante de um nó limitante são reduzidas pelo mesmo fator); `scripts/analises_revisao.py` calcula também o máximo viável por programação linear (HiGHS), que limita o potencial por cima (C2: 0,56 a 0,75 milhões de ha).
+Outputs are written to `resultados/`. To regenerate the Google Earth Engine clips (MapBiomas, DEM, AWC), run `pip install earthengine-api`, then `earthengine authenticate`, then `scripts/preparar_rasters_gee.py`.
 
-Nos trechos de domínio da União (`dedominial` = Federal no balanço da ANA) a vazão outorgável é 100% da Q95 (Resolução ANA nº 236/2024, art. 2º, V, e Anexo I); a fração de C2, C4, C5, das fases do ENSO, dos cenários F e do Sobol vale só para os trechos estaduais. Ajuste em `oferta.fracao_federal` no config.yaml.
+## Main settings (`config.yaml`)
 
-## Ambiente
+- **`oferta.regra_rede`:** `consistente` (default) limits each ottobasin by the most committed reach downstream; `cap7` applies the node-by-node rule of the national assessment.
+- **`oferta.fracao_federal`:** the allocable fraction of the Q95 on federal reaches (default 1.0). The scenario fractions apply to state reaches only.
+- **`demanda`:** Ea, daily operation time, ISNA threshold, design percentile and crop parameters.
 
-```bash
-pip install brdwgd geopandas pyogrio rasterio "affine<3" matplotlib pyyaml pytest scipy
-pip install SALib==1.4.8 --no-deps   # evita a troca do numpy
-# só para regenerar os recortes do GEE: pip install earthengine-api && earthengine authenticate
-pytest -q tests
-```
+## Citation
+
+> Oliveira FC et al. Surface-water irrigation potential of Paraná State, Brazil, under water allocation rules, crop succession and ENSO variability. In preparation.
+
+The national assessment that the method follows:
+
+> Dourado Neto D et al. (2022) In: Paolinelli A, Dourado Neto D, Mantovani EC (eds) *Agricultura irrigada no Brasil: políticas públicas*. ESALQ; ABID, Piracicaba; Viçosa. https://doi.org/10.11606/9786587391212
