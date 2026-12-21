@@ -9,7 +9,7 @@ fig18_sustentabilidade         comprometimento final por cenário e expansão po
 fig19_sobol                    índices de Sobol (primeira ordem e total) e incerteza da área
 fig20_mes_limitante            mês que limita a área no cenário mensal (C5)
 
-Uso: python scripts/figuras_cenarios.py
+Uso: python scripts/figuras_cenarios.py [en]   (en grava versões em inglês em figuras/en/)
 """
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ from potirr import dados  # noqa: E402
 from figuras_eixo2 import CMAP, GRADE, TINTA, TINTA2, barra, geometrias, moldura  # noqa: E402
 
 SAIDA = RAIZ / "figuras"
+LANG = "pt"
+EN = {'Cap. 7\n(publicado)': 'Chapter 7\n(published)', 'Área adicional irrigável (milhões de ha)': 'Additional irrigable area (Mha)', 'Q95 integral, T = 21 h': 'Full Q95, T = 21 h', 'C1\nQ95 integral': 'C1\nfull Q95', 'Intensificação (AAII)': 'Intensification (AAII)', 'Expansão sobre pastagem (AAIE)': 'Expansion over pasture (AAIE)', 'Total com': 'Total with', 'Demanda P80 com sucessão de culturas, alocação coerente na rede': 'P80 demand with crop succession, network-consistent allocation', 'C1, Q95 integral': 'C1, full Q95', 'milhões de ha': 'Mha', 'Área adicional irrigável (% da ottobacia)': 'Additional irrigable area (% of ottobasin)', 'Replicação: ETc média, média PAM das culturas': 'Replication, mean ETc, PAM mean of crops', 'Modelo aprimorado: ETc P80 do sistema com sucessão': 'Improved model, P80 ETc of the succession system', 'qu do sistema, P80 (L s⁻¹ ha⁻¹)': 'System qu, P80 (L s⁻¹ ha⁻¹)', 'Demanda por fase': 'Demand by phase', 'Demanda da fase, Q95 de todos os anos': 'Phase demand, all-years Q95', 'Demanda e Q95 da fase': 'Phase demand and phase Q95', 'AAII + AAIE (milhões de ha)': 'AAII + AAIE (Mha)', 'Área irrigável com 50% da Q95': 'Irrigable area with 50% of Q95', 'NC final': 'Final NC', 'Ottobacias (%)': 'Ottobasins (%)', 'Comprometimento da vazão de referência após a alocação': 'Commitment of the reference flow after allocation', 'Vigor baixo': 'Low vigour', 'Vigor médio': 'Medium vigour', 'Vigor alto ou sem dado': 'High vigour or no data', 'Expansão sobre pastagem (%)': 'Expansion over pasture (%)', 'Pastagem convertida, por vigor': 'Converted pasture by vigour', 'Percentil da demanda': 'Demand percentile', 'Limiar de ISNA': 'ISNA threshold', 'Limite de aptidão': 'Suitability groups', 'Regra do mosaico': 'Mosaic rule', 'Fração da Q95': 'Fraction of Q95', 'Fração reservada': 'Storage fraction', 'Índice total (ST)': 'Total index (ST)', 'Primeira ordem (S1)': 'First order (S1)', 'Índice de Sobol': 'Sobol index', 'Área adicional irrigável total': 'Total additional irrigable area', 'Amostras': 'Samples', 'Dez a fev (soja)': 'Dec to Feb (soybean)', 'Mar a mai (milho 2ª safra)': 'Mar to May (off-season maize)', 'Jun a ago (trigo, cana)': 'Jun to Aug (wheat, sugarcane)', 'Outros meses ou sem lavoura': 'Other months or no cropland', 'Mês de maior comprometimento no cenário C5 (50% da Q95 mensal)': 'Month of largest commitment in scenario C5 (50% of monthly Q95)', 'R0\nreplicação': 'R0\nreplication', 'R1\n+ sucessão': 'R1\n+ succession', 'R2\n+ demanda P80': 'R2\n+ P80 demand', 'C1\n+ alocação\ncoerente na rede': 'C1\n+ network-\nconsistent rule', 'C2\n50% Q95': 'C2\n50% Q95', 'C3\nQ7,10': 'C3\nQ7,10', 'C4\n50% Q95\n+ reservação': 'C4\n50% Q95\n+ storage', 'C5\n50% Q95\nmensal': 'C5\n50% Q95\nmonthly', 'Neutra': 'Neutral', 'Política fixa em C2 (50% da Q95, sem reservação)': 'Policy fixed at C2 (50% of Q95, no storage)'}
 S1, S2, S3, CINZA = "#257de0", "#f47230", "#00b894", "#d9d9d9"
 NOME_CEN = {"R0": "R0\nreplicação", "R1": "R1\n+ sucessão", "R2": "R2\n+ demanda P80",
             "C1": "C1\n+ alocação\ncoerente na rede",
@@ -42,7 +44,12 @@ FASES = {"el_nino": "El Niño", "neutra": "Neutra", "la_nina": "La Niña"}
 
 
 def br(x, nd=2):
-    return f"{x:.{nd}f}".replace(".", ",")
+    t = f"{x:.{nd}f}"
+    return t if LANG == "en" else t.replace(".", ",")
+
+
+def tr(t):
+    return EN.get(t, t) if LANG == "en" else t
 
 
 def ler(chave, nome):
@@ -59,8 +66,8 @@ def eixos_limpos(ax):
 
 
 def barras_empilhadas(ax, x, a, b, rot=True):
-    ax.bar(x, a, 0.62, color=S1, label="Intensificação (AAII)")
-    ax.bar(x, b, 0.62, bottom=a, color=S2, label="Expansão sobre pastagem (AAIE)",
+    ax.bar(x, a, 0.62, color=S1, label=tr("Intensificação (AAII)"))
+    ax.bar(x, b, 0.62, bottom=a, color=S2, label=tr("Expansão sobre pastagem (AAIE)"),
            edgecolor="white", linewidth=1)
     if rot:
         for xi, ai, bi in zip(x, a, b):
@@ -76,11 +83,11 @@ def fig13(s, cfg):
     fig, ax = plt.subplots(figsize=(7.2, 3.8))
     x = np.arange(5)
     barras_empilhadas(ax, x, a, b)
-    ax.set_xticks(x, ["Cap. 7\n(publicado)"] + [NOME_CEN[c] for c in passos])
-    ax.set_ylabel("Área adicional irrigável (milhões de ha)")
+    ax.set_xticks(x, [tr("Cap. 7\n(publicado)")] + [tr(NOME_CEN[c]) for c in passos])
+    ax.set_ylabel(tr("Área adicional irrigável (milhões de ha)"))
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     eixos_limpos(ax)
-    ax.set_title("Q95 integral, T = 21 h", loc="left", fontsize=8, color=TINTA2)
+    ax.set_title(tr("Q95 integral, T = 21 h"), loc="left", fontsize=8, color=TINTA2)
     fig.savefig(SAIDA / "fig13_replicacao_para_modelo.png")
     plt.close(fig)
 
@@ -94,12 +101,12 @@ def fig14(s, cfg):
     barras_empilhadas(ax, x, b["aaii_ha"] / 1e6, b["aaie_ha"] / 1e6)
     for h in cfg["demanda"].get("horas_dia_sensibilidade", []):
         t = s[s.horas == h].set_index("cenario").loc[cen, "aai_total_ha"] / 1e6
-        ax.scatter(x, t, marker="_", s=420, color=TINTA, linewidths=1.6, zorder=3, label=f"Total com T = {h} h")
-    ax.set_xticks(x, ["C1\nQ95 integral"] + [NOME_CEN[c] for c in cen[1:]])
-    ax.set_ylabel("Área adicional irrigável (milhões de ha)")
+        ax.scatter(x, t, marker="_", s=420, color=TINTA, linewidths=1.6, zorder=3, label=tr("Total com") + f" T = {h} h")
+    ax.set_xticks(x, [tr("C1\nQ95 integral")] + [tr(NOME_CEN[c]) for c in cen[1:]])
+    ax.set_ylabel(tr("Área adicional irrigável (milhões de ha)"))
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     eixos_limpos(ax)
-    ax.set_title(f"Demanda P80 com sucessão de culturas, alocação coerente na rede, T = {h0} h",
+    ax.set_title(tr("Demanda P80 com sucessão de culturas, alocação coerente na rede") + f", T = {h0} h",
                  loc="left", fontsize=8, color=TINTA2)
     fig.savefig(SAIDA / "fig14_cenarios_oferta.png")
     plt.close(fig)
@@ -118,10 +125,10 @@ def fig15(r, g, pr, cfg):
         gg.plot(column="v", ax=ax, cmap=CMAP, norm=norm, linewidth=0, missing_kwds={"color": "#efefef"})
         moldura(ax, pr)
         tot = (t["aaii_ha"] + t["aaie_ha"]).sum() / 1e6
-        nome = "C1, Q95 integral" if c == "C1" else NOME_CEN[c].replace(chr(10), ", ")
-        ax.set_title(f"{nome}: {br(tot)} milhões de ha", loc="left", fontsize=9)
+        nome = tr("C1, Q95 integral") if c == "C1" else tr(NOME_CEN[c]).replace(chr(10), ", ")
+        ax.set_title(f"{nome}, {br(tot)} " + tr("milhões de ha"), loc="left", fontsize=9)
     cax = fig.add_axes([0.93, 0.25, 0.015, 0.5])
-    barra(fig, None, norm, "Área adicional irrigável (% da ottobacia)", cax=cax, extend="max")
+    barra(fig, None, norm, tr("Área adicional irrigável (% da ottobacia)"), cax=cax, extend="max")
     fig.savefig(SAIDA / "fig15_mapas_cenarios.png")
     plt.close(fig)
 
@@ -133,8 +140,8 @@ def fig16(r, g, pr, cfg):
     fig, axs = plt.subplots(1, 2, figsize=(10, 3.8))
     v = np.r_[t["qu_int_ls_ha"], r0["qu_int_ls_ha"]]
     norm = Normalize(np.nanpercentile(v, 2), np.nanpercentile(v, 98))
-    for ax, d, tit in ((axs[0], r0, "Replicação: ETc média, média PAM das culturas"),
-                       (axs[1], t, "Modelo aprimorado: ETc P80 do sistema com sucessão")):
+    for ax, d, tit in ((axs[0], r0, tr("Replicação: ETc média, média PAM das culturas")),
+                       (axs[1], t, tr("Modelo aprimorado: ETc P80 do sistema com sucessão"))):
         gg = g.copy()
         gg["v"] = d["qu_int_ls_ha"].reindex(gg.cotrecho).to_numpy()
         gg.plot(column="v", ax=ax, cmap=CMAP, norm=norm, linewidth=0)
@@ -156,10 +163,10 @@ def fig17(r, s, cfg):
     for p, c in zip(bp["boxes"], (S2, CINZA, S1)):
         p.set_facecolor(c)
         p.set_edgecolor(TINTA2)
-    ax.set_xticks([1, 2, 3], list(FASES.values()))
-    ax.set_ylabel("qu do sistema, P80 (L s⁻¹ ha⁻¹)")
+    ax.set_xticks([1, 2, 3], [tr(v) for v in FASES.values()])
+    ax.set_ylabel(tr("qu do sistema, P80 (L s⁻¹ ha⁻¹)"))
     eixos_limpos(ax)
-    ax.set_title("Demanda por fase", loc="left", fontsize=9)
+    ax.set_title(tr("Demanda por fase"), loc="left", fontsize=9)
 
     ax = axs[1]
     b = s[s.horas == h0].set_index("cenario")
@@ -167,16 +174,16 @@ def fig17(r, s, cfg):
     w = 0.38
     so_dem = b.loc[[f"E_{f}_dem" for f in FASES], "aai_total_ha"] / 1e6
     ambos = b.loc[[f"E_{f}" for f in FASES], "aai_total_ha"] / 1e6
-    ax.bar(x - w / 2 - 0.01, so_dem, w, color=CINZA, label="Demanda da fase, Q95 de todos os anos")
-    ax.bar(x + w / 2 + 0.01, ambos, w, color=S1, label="Demanda e Q95 da fase")
+    ax.bar(x - w / 2 - 0.01, so_dem, w, color=CINZA, label=tr("Demanda da fase, Q95 de todos os anos"))
+    ax.bar(x + w / 2 + 0.01, ambos, w, color=S1, label=tr("Demanda e Q95 da fase"))
     for xi, v1, v2 in zip(x, so_dem, ambos):
         ax.text(xi - w / 2, v1 + 0.02, br(v1), ha="center", fontsize=7.5, color=TINTA2)
         ax.text(xi + w / 2, v2 + 0.02, br(v2), ha="center", fontsize=7.5, color=TINTA2)
-    ax.set_xticks(x, list(FASES.values()))
-    ax.set_ylabel("AAII + AAIE (milhões de ha)")
+    ax.set_xticks(x, [tr(v) for v in FASES.values()])
+    ax.set_ylabel(tr("AAII + AAIE (milhões de ha)"))
     ax.legend(frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=1)
     eixos_limpos(ax)
-    ax.set_title("Área irrigável com 50% da Q95", loc="left", fontsize=9)
+    ax.set_title(tr("Área irrigável com 50% da Q95"), loc="left", fontsize=9)
     fig.savefig(SAIDA / "fig17_enso.png")
     plt.close(fig)
 
@@ -192,47 +199,47 @@ def fig18(s, cfg):
     for i, (col, cor, rot) in enumerate((("otto_nc_gt50_pct", "#9dc8f7", "> 50%"),
                                          ("otto_nc_gt80_pct", "#338ced", "> 80%"),
                                          ("otto_nc_gt100_pct", "#0e3d7e", "> 100%"))):
-        ax.bar(x + (i - 1) * (w + 0.01), b[col], w, color=cor, label=f"NC final {rot}")
+        ax.bar(x + (i - 1) * (w + 0.01), b[col], w, color=cor, label=tr("NC final") + f" {rot}")
     ax.set_xticks(x, cen)
-    ax.set_ylabel("Ottobacias (%)")
+    ax.set_ylabel(tr("Ottobacias (%)"))
     ax.legend(frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3)
     eixos_limpos(ax)
-    ax.set_title("Comprometimento da vazão de referência após a alocação", loc="left", fontsize=9)
+    ax.set_title(tr("Comprometimento da vazão de referência após a alocação"), loc="left", fontsize=9)
     ax = axs[1]
     baixo, medio = b["aaie_vigor_baixo_pct"], b["aaie_vigor_medio_pct"]
     alto = 100 - baixo - medio
-    ax.barh(x, baixo, color=S2, label="Vigor baixo")
-    ax.barh(x, medio, left=baixo, color="#f2a600", label="Vigor médio", edgecolor="white")
-    ax.barh(x, alto, left=baixo + medio, color=CINZA, label="Vigor alto ou sem dado", edgecolor="white")
+    ax.barh(x, baixo, color=S2, label=tr("Vigor baixo"))
+    ax.barh(x, medio, left=baixo, color="#f2a600", label=tr("Vigor médio"), edgecolor="white")
+    ax.barh(x, alto, left=baixo + medio, color=CINZA, label=tr("Vigor alto ou sem dado"), edgecolor="white")
     ax.set_yticks(x, cen)
     ax.invert_yaxis()
-    ax.set_xlabel("Expansão sobre pastagem (%)")
+    ax.set_xlabel(tr("Expansão sobre pastagem (%)"))
     ax.legend(frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3)
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
-    ax.set_title("Pastagem convertida, por vigor", loc="left", fontsize=9)
+    ax.set_title(tr("Pastagem convertida, por vigor"), loc="left", fontsize=9)
     fig.savefig(SAIDA / "fig18_sustentabilidade.png")
     plt.close(fig)
 
 
-def fig19(ind, am):
-    nomes = {"ea": "Ea", "horas": "T", "percentil": "Percentil da demanda", "limiar": "Limiar de ISNA",
-             "kc_mult": "Kc", "cad_mult": "CAD", "iasr": "Limite de aptidão", "mosaico": "Regra do mosaico",
-             "fracao_q95": "Fração da Q95", "f_reserv": "Fração reservada"}
+def fig19(ind, am, nome="fig19_sobol.png", titulo="Área adicional irrigável total"):
+    nomes = {"ea": "Ea", "horas": "T", "percentil": tr("Percentil da demanda"), "limiar": tr("Limiar de ISNA"),
+             "kc_mult": "Kc", "cad_mult": "CAD", "iasr": tr("Limite de aptidão"), "mosaico": tr("Regra do mosaico"),
+             "fracao_q95": tr("Fração da Q95"), "f_reserv": tr("Fração reservada")}
     t = ind[ind.saida == "aai_total_ha"].sort_values("ST")
     fig, axs = plt.subplots(1, 2, figsize=(9.5, 3.8), gridspec_kw={"width_ratios": [1.3, 1]})
     ax = axs[0]
     y = np.arange(len(t))
-    ax.barh(y + 0.2, t["ST"], 0.38, xerr=t["ST_ic"], color=S1, label="Índice total (ST)",
+    ax.barh(y + 0.2, t["ST"], 0.38, xerr=t["ST_ic"], color=S1, label=tr("Índice total (ST)"),
             error_kw={"ecolor": TINTA2, "elinewidth": 0.8})
-    ax.barh(y - 0.2, t["S1"].clip(lower=0), 0.38, xerr=t["S1_ic"], color="#9dc8f7", label="Primeira ordem (S1)",
+    ax.barh(y - 0.2, t["S1"].clip(lower=0), 0.38, xerr=t["S1_ic"], color="#9dc8f7", label=tr("Primeira ordem (S1)"),
             error_kw={"ecolor": TINTA2, "elinewidth": 0.8})
     ax.set_yticks(y, [nomes[p] for p in t["parametro"]])
-    ax.set_xlabel("Índice de Sobol")
+    ax.set_xlabel(tr("Índice de Sobol"))
     ax.legend(frameon=False, fontsize=7.5, loc="lower right")
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
-    ax.set_title("Área adicional irrigável total", loc="left", fontsize=9)
+    ax.set_title(tr(titulo), loc="left", fontsize=9)
     ax = axs[1]
     v = am["aai_total_ha"] / 1e6
     ax.hist(v, bins=40, color=S1, edgecolor="white", linewidth=0.5)
@@ -240,11 +247,11 @@ def fig19(ind, am):
     for qi, rot in zip(q, ("P5", "P50", "P95")):
         ax.axvline(qi, color=TINTA, linewidth=0.8, linestyle="--")
         ax.text(qi, ax.get_ylim()[1] * 0.97, f" {rot} {br(qi)}", fontsize=7.5, color=TINTA2, va="top")
-    ax.set_xlabel("AAII + AAIE (milhões de ha)")
-    ax.set_ylabel("Amostras")
+    ax.set_xlabel(tr("AAII + AAIE (milhões de ha)"))
+    ax.set_ylabel(tr("Amostras"))
     eixos_limpos(ax)
-    ax.set_title(f"Incerteza ({len(v):,} amostras)".replace(",", "."), loc="left", fontsize=9)
-    fig.savefig(SAIDA / "fig19_sobol.png")
+    ax.set_title((f"Uncertainty ({len(v):,} samples)" if LANG == "en" else f"Incerteza ({len(v):,} amostras)".replace(",", ".")), loc="left", fontsize=9)
+    fig.savefig(SAIDA / nome)
     plt.close(fig)
 
 
@@ -254,8 +261,8 @@ def fig20(r, g, pr, cfg):
     if "mes_limitante" not in t:
         return
     m = t["mes_limitante"]
-    grupos = {"Dez a fev (soja)": [12, 1, 2], "Mar a mai (milho 2ª safra)": [3, 4, 5],
-              "Jun a ago (trigo, cana)": [6, 7, 8]}
+    grupos = {tr("Dez a fev (soja)"): [12, 1, 2], tr("Mar a mai (milho 2ª safra)"): [3, 4, 5],
+              tr("Jun a ago (trigo, cana)"): [6, 7, 8]}
     cores = [S2, S1, S3]
     cls = pd.Series(np.nan, index=m.index)
     for i, ms in enumerate(grupos.values()):
@@ -266,14 +273,18 @@ def fig20(r, g, pr, cfg):
     gg[gg.v.isna()].plot(ax=ax, color=CINZA, linewidth=0)
     gg[gg.v.notna()].plot(column="v", ax=ax, cmap=ListedColormap(cores), vmin=-0.5, vmax=2.5, linewidth=0)
     moldura(ax, pr)
-    leg = [Patch(color=c, label=k) for k, c in zip(grupos, cores)] + [Patch(color=CINZA, label="Outros meses ou sem lavoura")]
+    leg = [Patch(color=c, label=k) for k, c in zip(grupos, cores)] + [Patch(color=CINZA, label=tr("Outros meses ou sem lavoura"))]
     ax.legend(handles=leg, frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, 0), ncol=2)
-    ax.set_title("Mês de maior comprometimento no cenário C5 (50% da Q95 mensal)", loc="left", fontsize=9)
+    ax.set_title(tr("Mês de maior comprometimento no cenário C5 (50% da Q95 mensal)"), loc="left", fontsize=9)
     fig.savefig(SAIDA / "fig20_mes_limitante.png")
     plt.close(fig)
 
 
 def main():
+    global LANG, SAIDA
+    if len(sys.argv) > 1 and sys.argv[1] == "en":
+        LANG, SAIDA = "en", RAIZ / "figuras" / "en"
+        SAIDA.mkdir(exist_ok=True)
     cfg = yaml.safe_load((RAIZ / "config.yaml").read_text())
     r = ler("cenarios", "cenarios_ottobacia.parquet")
     s = ler("cenarios_resumo", "cenarios_resumo.csv")
@@ -289,7 +300,13 @@ def main():
         fig19(ler("sobol", "sobol_indices.csv"), ler("sobol_amostras", "sobol_amostras.parquet"))
     except Exception as e:      # noqa: BLE001
         print("sem Sobol:", e)
-    print("figuras 13 a 20 gravadas")
+    try:
+        fig19(ler("sobol_fixa", "sobol_indices_politica_fixa.csv"),
+              ler("sobol_amostras_fixa", "sobol_amostras_politica_fixa.parquet"),
+              "fig21_sobol_politica_fixa.png", "Política fixa em C2 (50% da Q95, sem reservação)")
+    except Exception as e:      # noqa: BLE001
+        print("sem Sobol com política fixa:", e)
+    print("figuras 13 a 21 gravadas")
 
 
 if __name__ == "__main__":

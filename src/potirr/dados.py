@@ -41,6 +41,11 @@ ARQUIVOS = {
     "cenarios_resumo": "cenarios_resumo.csv",
     "sobol": "sobol_indices.csv",                 # sensibilidade (rodar_sobol.py)
     "sobol_amostras": "sobol_amostras.parquet",
+    "sobol_fixa": "sobol_indices_politica_fixa.csv",          # Sobol com a política fixa em C2
+    "sobol_amostras_fixa": "sobol_amostras_politica_fixa.parquet",
+    "revisao": "revisao_m1_m3_m5.csv",            # decomposição do Cap. 7, programação linear, rios federais
+    "validacao_loo": "validacao_vazoes_loo.csv",  # validação cruzada das razões de vazão
+    "validacao_enso": "validacao_vazoes_enso.csv",  # bootstrap das razões do ENSO
 }
 
 

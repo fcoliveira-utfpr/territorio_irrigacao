@@ -17,8 +17,14 @@ O relatório "Análise Territorial para a Agricultura Irrigada no Brasil" (MDR, 
 
 ## Diferença em relação ao Cap. 7
 
-Para o PR, o Cap. 7 publica AAII 3,59 e AAIE 0,28 milhões de ha. A replicação (R0) chega a 1,32 milhões de ha. As unidades e a forma das equações foram conferidas. A diferença vem das entradas (MapBiomas Col. 11, BR-DWGD 1961 a 2025, demanda acumulada da ANA) e é tratada na Discussão como ganho de representatividade.
+Para o PR, o Cap. 7 publica AAII 3,59 e AAIE 0,28 milhões de ha. A replicação (R0) chega a 1,32 milhões de ha. As unidades e a forma das equações foram conferidas. A decomposição (scripts/analises_revisao.py, Tabela 3 do artigo) mostra que as culturas do capítulo mudam o resultado em 1,6% e a retirada de todas as restrições de terra em 10%. Sem acumular a nova demanda na rede, a replicação chega a 2,59 (terra restrita) e 3,26 milhões de ha (terra bruta). A diferença está no eixo da água, que o capítulo não publica por ottobacia.
 
 ## Em aberto
+- Critério de outorga da ANA nos rios federais (Paraná, Paranapanema); hoje testado com 50%, 70% e 100% da Q95.
+- Área irrigada do PR no Atlas Irrigação da ANA (2021): 255.485 ha segundo fonte secundária, confirmar no Atlas.
+- Dados do livro do Cap. 7 (ano, organizadores, editora), SUDERHSA (2006), Ramalho Filho e Beek (1995), área do estado.
+- Autores, afiliações, financiamento, CRediT e declaração de uso de IA no artigo.
+- Limite de palavras da Agricultural Water Management (resumo com 292 palavras, corpo com cerca de 8.800).
+- Exportar o manuscrito para DOCX (pandoc não instalado).
 - Confirmar a página de Bernardo et al. (2019) para as raízes e o critério de 50% da Q95 do PR.
 - Separar trigo e feijão no espaço (hoje ponderados pela PAM municipal).

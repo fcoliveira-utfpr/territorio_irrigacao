@@ -14,8 +14,11 @@ Parâmetros e faixas (distribuição uniforme):
 Saída: área adicional irrigável total, AAII e AAIE (soma no PR). Amostragem de Saltelli com
 N = 1024 (índices de primeira ordem e totais), análise de Sobol com 1000 reamostragens bootstrap.
 
-Grava resultados/sobol_indices.csv e resultados/sobol_amostras.parquet.
-Uso: python scripts/rodar_sobol.py [N]
+Com o argumento "fixa", a política fica fixa no cenário C2 (fracao_q95 = 0,5 e f_reserv = 0) e só os
+8 parâmetros agronômicos, climáticos e de base de terra variam (incerteza em torno de uma política).
+
+Grava resultados/sobol_indices[_politica_fixa].csv e resultados/sobol_amostras[_politica_fixa].parquet.
+Uso: python scripts/rodar_sobol.py [N] [fixa]
 """
 from __future__ import annotations
 
@@ -42,6 +45,8 @@ PROBLEMA = {
                [0, 1], [0, 3], [0.3, 1.0], [0.0, 0.3]],
 }
 MOSAICO = ("fora", "lavoura", "pastagem")
+POLITICA_C2 = (0.5, 0.0)
+PROBLEMA_FIXA = {"num_vars": 8, "names": PROBLEMA["names"][:8], "bounds": PROBLEMA["bounds"][:8]}
 
 
 def grades(m: Modelo) -> np.ndarray:
@@ -95,28 +100,34 @@ def avaliar(m: Modelo, g: np.ndarray, X: np.ndarray, lote: int = 256, rede: str 
 
 
 def main():
-    N = int(sys.argv[1]) if len(sys.argv) > 1 else 1024
+    args = sys.argv[1:]
+    fixa = "fixa" in args
+    nums = [a for a in args if a.isdigit()]
+    N = int(nums[0]) if nums else 1024
+    prob = PROBLEMA_FIXA if fixa else PROBLEMA
+    suf = "_politica_fixa" if fixa else ""
     cfg = yaml.safe_load((RAIZ / "config.yaml").read_text())
     m = Modelo(cfg, ler("eixo1", "eixo1_areas_ottobacia.csv"),
                ler("eixo2_dist", "eixo2_demanda_ottobacia.parquet"))
     g = grades(m)
-    X = saltelli.sample(PROBLEMA, N, calc_second_order=False)   # sequência de Sobol: determinística
+    X = saltelli.sample(prob, N, calc_second_order=False)   # sequência de Sobol: determinística
+    Xm = np.c_[X, np.tile(POLITICA_C2, (len(X), 1))] if fixa else X
     t = time.time()
-    Y = avaliar(m, g, X, rede=cfg["oferta"].get("regra_rede", "consistente"))
+    Y = avaliar(m, g, Xm, rede=cfg["oferta"].get("regra_rede", "consistente"))
     print(f"{len(X)} avaliações em {(time.time() - t) / 60:.1f} min")
     linhas = []
     for j, saida in enumerate(("aaii_ha", "aaie_ha", "aai_total_ha")):
-        s = sobol.analyze(PROBLEMA, Y[:, j], calc_second_order=False, num_resamples=1000, seed=2027)
-        for i, nome in enumerate(PROBLEMA["names"]):
+        s = sobol.analyze(prob, Y[:, j], calc_second_order=False, num_resamples=1000, seed=2027)
+        for i, nome in enumerate(prob["names"]):
             linhas.append({"saida": saida, "parametro": nome, "S1": s["S1"][i], "S1_ic": s["S1_conf"][i],
                            "ST": s["ST"][i], "ST_ic": s["ST_conf"][i]})
     ind = pd.DataFrame(linhas)
     saida = RAIZ / "resultados"
     saida.mkdir(exist_ok=True)
-    ind.to_csv(saida / "sobol_indices.csv", index=False, float_format="%.4g")
-    am = pd.DataFrame(X, columns=PROBLEMA["names"])
+    ind.to_csv(saida / f"sobol_indices{suf}.csv", index=False, float_format="%.4g")
+    am = pd.DataFrame(X, columns=prob["names"])
     am[["aaii_ha", "aaie_ha", "aai_total_ha"]] = Y
-    am.to_parquet(saida / "sobol_amostras.parquet", index=False)
+    am.to_parquet(saida / f"sobol_amostras{suf}.parquet", index=False)
     print(ind[ind.saida == "aai_total_ha"].sort_values("ST", ascending=False).round(3).to_string(index=False))
     q = np.percentile(Y[:, 2], [5, 25, 50, 75, 95]) / 1e6
     print("área total (Mha) P5, P25, P50, P75, P95:", np.round(q, 3))

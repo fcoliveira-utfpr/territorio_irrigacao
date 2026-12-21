@@ -27,7 +27,9 @@ scripts/
   rodar_eixo2.py           Eixo 2, grava resultados/eixo2_qu_ottobacia.csv e eixo2_demanda_ottobacia.parquet
   rodar_eixo3.py           Eixo 3 na forma do Cap. 7 (frações da Q95)
   rodar_cenarios.py        replicação (R0 a R2), cenários de oferta (C1 a C5), frações e ENSO
-  rodar_sobol.py           análise de sensibilidade de Sobol (10 parâmetros, N = 1024)
+  rodar_sobol.py           análise de sensibilidade de Sobol (10 parâmetros, N = 1024; "fixa" fixa a política em C2)
+  analises_revisao.py      decomposição da diferença para o Cap. 7, máximo por programação linear, rios federais
+  validar_vazoes.py        validação cruzada das razões de vazão e bootstrap das razões do ENSO (CAMELS-BR)
   figuras_dados.py         figuras dos dados de entrada (figuras/dados/)
   figuras_eixo1.py, figuras_eixo2.py, figuras_eixo3.py, figuras_cenarios.py   figuras dos resultados (figuras/)
 tests/                 testes com rede e clima sintéticos
@@ -42,11 +44,14 @@ python scripts/rodar_eixo1.py      # ~5 min
 python scripts/rodar_eixo2.py      # clima do BR-DWGD na primeira vez
 python scripts/rodar_cenarios.py   # poucos minutos
 python scripts/rodar_sobol.py 1024 # ~3 min
+python scripts/rodar_sobol.py 1024 fixa      # política fixa em C2, ~2 min
+python scripts/analises_revisao.py           # ~15 s
+python scripts/validar_vazoes.py PASTA_CAMELS  # séries diárias do CAMELS-BR (Zenodo), ~4 min
 python scripts/figuras_dados.py && python scripts/figuras_eixo1.py && python scripts/figuras_eixo2.py
 python scripts/figuras_eixo3.py && python scripts/figuras_cenarios.py
 ```
 
-A alocação padrão é coerente na rede: o fator de redução de cada ottobacia é o menor entre ela e todas as ottobacias a jusante, de modo que a irrigação adicional não leva nenhuma ottobacia acima de 100% de comprometimento (as que passam de 100% já estão assim só com os usos atuais). Para usar a regra do Cap. 7, defina `oferta.regra_rede: cap7` no config.yaml. Os cenários R0 a R2 sempre usam a regra do Cap. 7.
+A alocação padrão é coerente na rede: o fator de redução de cada ottobacia é o menor entre ela e todas as ottobacias a jusante, de modo que a irrigação adicional não leva nenhuma ottobacia acima de 100% de comprometimento (as que passam de 100% já estão assim só com os usos atuais). Para usar a regra do Cap. 7, defina `oferta.regra_rede: cap7` no config.yaml. Os cenários R0 a R2 sempre usam a regra do Cap. 7. A regra coerente é proporcional (todas as ottobacias a montante de um nó limitante são reduzidas pelo mesmo fator); `scripts/analises_revisao.py` calcula também o máximo viável por programação linear (HiGHS), que limita o potencial por cima (C2: 0,48 a 0,65 milhões de ha).
 
 ## Ambiente
 
