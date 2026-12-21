@@ -9,7 +9,7 @@ Parâmetros e faixas (distribuição uniforme):
   cad_mult    0,7 a 1,3        multiplicador da CAD
   iasr        grupos 1 a 3 ou 1 e 2 de aptidão para lavoura (discreto)
   mosaico     mosaico de usos fora, como lavoura ou como pastagem (discreto)
-  fracao_q95  0,3 a 1,0        fração da Q95 outorgável
+  fracao_q95  0,3 a 1,0        fração da Q95 outorgável nos trechos estaduais (federais: 1,0, Res. ANA 236/2024)
   f_reserv    0 a 0,3          fração reservada do excedente do período úmido
 Saída: área adicional irrigável total, AAII e AAIE (soma no PR). Amostragem de Saltelli com
 N = 1024 (índices de primeira ordem e totais), análise de Sobol com 1000 reamostragens bootstrap.
@@ -88,7 +88,7 @@ def avaliar(m: Modelo, g: np.ndarray, X: np.ndarray, lote: int = 256, rede: str 
             a_int, qu_int, a_exp, qu_exp = m.areas_e_qu(
                 qu, sucessao=True, iasr="g123" if iasr < 0.5 else "g12",
                 mosaico=MOSAICO[min(int(mos), 2)])
-            for k, v in zip(cols, (a_int, qu_int, a_exp, qu_exp, fr * m.q95 + fres * excedente * 6 / 12)):
+            for k, v in zip(cols, (a_int, qu_int, a_exp, qu_exp, m.fracao(fr) * m.q95 + fres * excedente * 6 / 12)):
                 cols[k].append(np.broadcast_to(v, (m.n,)))
         st = {k: np.stack(v, axis=1) for k, v in cols.items()}
         r = m.alocar(st["disp"], st["a_int"], st["qu_int"], st["a_exp"], st["qu_exp"], rede=rede)

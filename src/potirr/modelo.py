@@ -36,8 +36,9 @@ class Modelo:
         o = cfg["oferta"]
         self.cfg = cfg
         bal = gpd.read_file(dados.caminho(o["arquivo_balanco"]), layer=o["camada_balanco"],
-                            columns=["cotrecho", "disp_q95", "dem_acm"], ignore_geometry=True)
+                            columns=["cotrecho", "disp_q95", "dem_acm", "dedominial", "nmres"], ignore_geometry=True)
         bal["cotrecho"] = pd.to_numeric(bal["cotrecho"]).astype("int64")
+        bal = bal.drop_duplicates("cotrecho")
         top = gpd.read_file(dados.caminho(o["arquivo_topologia"]), columns=["cotrecho", "nutrjus"],
                             ignore_geometry=True)
         top["cotrecho"] = pd.to_numeric(top["cotrecho"]).astype("int64")
@@ -51,6 +52,9 @@ class Modelo:
         self.n = len(df)
         self.q95 = df["disp_q95"].fillna(0.0).to_numpy()
         self.dem_usos = df["dem_acm"].fillna(0.0).to_numpy()
+        self.fed = (df["dedominial"] == "Federal").to_numpy()          # trecho de domínio da União
+        self.res = df["nmres"].fillna("").astype(str).str.strip().ne("").to_numpy()   # reservatório
+        self.fracao_federal = float(o.get("fracao_federal", 1.0))
         self.acc = Acumulador(df["cotrecho"], df["nutrjus"])
         seq, jus = ordem_topologica(df["cotrecho"], df["nutrjus"])
         self._seq_rev = seq[::-1]                       # da foz para as cabeceiras
@@ -173,6 +177,11 @@ class Modelo:
         return a_int, qu_int, a_exp, qu_exp
 
     # ------------------------------------------------------------------ alocação
+    def fracao(self, fr_estadual: float, fr_federal: float | None = None) -> np.ndarray:
+        """Fração outorgável da Q95 por ottobacia: estadual nos trechos do PR, federal (ANA) nos da União."""
+        ff = self.fracao_federal if fr_federal is None else fr_federal
+        return np.where(self.fed, ff, fr_estadual)
+
     def _min_jusante(self, f: np.ndarray) -> np.ndarray:
         """f*_i = min(f_i, f*_jus(i)): o menor fator entre a ottobacia e todas as de jusante."""
         out = f.copy()

@@ -45,6 +45,7 @@ def disponibilidade(q95: np.ndarray, r: pd.DataFrame, cenario: str, fracao: floa
                     f_reserv: float = 0.1) -> np.ndarray:
     """Disp_t (m3/s) por ottobacia. Retorna (n,) ou (n, 12) no cenário mensal.
 
+    fracao: escalar ou vetor por ottobacia (Modelo.fracao: 0,5 nos trechos estaduais, 1,0 nos federais).
     C1: Q95. C2: fracao x Q95 (0,5 = critério do PR). C3: Q7,10 = r_q710 x Q95.
     C4: C2 mais a reservação de uma fração f_reserv do excedente do período úmido
         (Qwet - Q95, 6 meses), liberada ao longo do ano: + f x (Qwet - Q95) x 6/12.
@@ -52,6 +53,7 @@ def disponibilidade(q95: np.ndarray, r: pd.DataFrame, cenario: str, fracao: floa
     Fases do ENSO: 'enso_<fase>' = fracao x Q95 x r_<fase>.
     """
     q95 = np.asarray(q95, float)
+    fracao = np.asarray(fracao, float)   # escalar ou uma fração por ottobacia
     if cenario == "C1":
         return q95.copy()
     if cenario == "C2":
@@ -62,7 +64,7 @@ def disponibilidade(q95: np.ndarray, r: pd.DataFrame, cenario: str, fracao: floa
         excedente = np.clip(r["r_qwet"].to_numpy() - 1.0, 0, None) * q95
         return fracao * q95 + f_reserv * excedente * 6 / 12
     if cenario == "C5":
-        return fracao * q95[:, None] * r[[f"r_m{m:02d}" for m in range(1, 13)]].to_numpy()
+        return (fracao * q95)[:, None] * r[[f"r_m{m:02d}" for m in range(1, 13)]].to_numpy()
     if cenario.startswith("enso_"):
         return fracao * q95 * r["r_" + cenario.removeprefix("enso_")].to_numpy()
     raise ValueError(cenario)

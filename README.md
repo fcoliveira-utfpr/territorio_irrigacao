@@ -51,7 +51,9 @@ python scripts/figuras_dados.py && python scripts/figuras_eixo1.py && python scr
 python scripts/figuras_eixo3.py && python scripts/figuras_cenarios.py
 ```
 
-A alocação padrão é coerente na rede: o fator de redução de cada ottobacia é o menor entre ela e todas as ottobacias a jusante, de modo que a irrigação adicional não leva nenhuma ottobacia acima de 100% de comprometimento (as que passam de 100% já estão assim só com os usos atuais). Para usar a regra do Cap. 7, defina `oferta.regra_rede: cap7` no config.yaml. Os cenários R0 a R2 sempre usam a regra do Cap. 7. A regra coerente é proporcional (todas as ottobacias a montante de um nó limitante são reduzidas pelo mesmo fator); `scripts/analises_revisao.py` calcula também o máximo viável por programação linear (HiGHS), que limita o potencial por cima (C2: 0,48 a 0,65 milhões de ha).
+A alocação padrão é coerente na rede: o fator de redução de cada ottobacia é o menor entre ela e todas as ottobacias a jusante, de modo que a irrigação adicional não leva nenhuma ottobacia acima de 100% de comprometimento (as que passam de 100% já estão assim só com os usos atuais). Para usar a regra do Cap. 7, defina `oferta.regra_rede: cap7` no config.yaml. Os cenários R0 a R2 sempre usam a regra do Cap. 7. A regra coerente é proporcional (todas as ottobacias a montante de um nó limitante são reduzidas pelo mesmo fator); `scripts/analises_revisao.py` calcula também o máximo viável por programação linear (HiGHS), que limita o potencial por cima (C2: 0,56 a 0,75 milhões de ha).
+
+Nos trechos de domínio da União (`dedominial` = Federal no balanço da ANA) a vazão outorgável é 100% da Q95 (Resolução ANA nº 236/2024, art. 2º, V, e Anexo I); a fração de C2, C4, C5, das fases do ENSO, dos cenários F e do Sobol vale só para os trechos estaduais. Ajuste em `oferta.fracao_federal` no config.yaml.
 
 ## Ambiente
 

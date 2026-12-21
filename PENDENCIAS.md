@@ -20,7 +20,7 @@ O relatório "Análise Territorial para a Agricultura Irrigada no Brasil" (MDR, 
 Para o PR, o Cap. 7 publica AAII 3,59 e AAIE 0,28 milhões de ha. A replicação (R0) chega a 1,32 milhões de ha. As unidades e a forma das equações foram conferidas. A decomposição (scripts/analises_revisao.py, Tabela 3 do artigo) mostra que as culturas do capítulo mudam o resultado em 1,6% e a retirada de todas as restrições de terra em 10%. Sem acumular a nova demanda na rede, a replicação chega a 2,59 (terra restrita) e 3,26 milhões de ha (terra bruta). A diferença está no eixo da água, que o capítulo não publica por ottobacia.
 
 ## Em aberto
-- Critério de outorga da ANA nos rios federais (Paraná, Paranapanema); hoje testado com 50%, 70% e 100% da Q95.
+- Critério da ANA nos rios federais resolvido: 100% da Q95 natural (Res. ANA 236/2024, Anexo I), adotado em C2. Falta representar a Q95 mensal e o balanço mensal das bacias acima de 50.000 km² (art. 20 e Anexo III) e a operação dos reservatórios.
 - Área irrigada do PR no Atlas Irrigação da ANA (2021): 255.485 ha segundo fonte secundária, confirmar no Atlas.
 - Dados do livro do Cap. 7 (ano, organizadores, editora), SUDERHSA (2006), Ramalho Filho e Beek (1995), área do estado.
 - Autores, afiliações, financiamento, CRediT e declaração de uso de IA no artigo.

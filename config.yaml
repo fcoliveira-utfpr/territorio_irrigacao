@@ -83,6 +83,10 @@ oferta:                        # Eixo 3
   arquivo_topologia: trechos   # release dados-v1: BHO 2017 5k, cotrecho -> nutrjus
   # O PR não fixa um teto único de outorga. Faixa de frações da Q95 testada:
   fracoes_q95: [1.0, 0.8, 0.7, 0.5, 0.3]   # 1.0 = capítulo; 0.5 = Manual de Outorgas PR 2006
+  # Trechos de domínio da União (dedominial = Federal no balanço da ANA): vazão outorgável = 100% da
+  # Q95 natural (Resolução ANA nº 236/2024, art. 2º, V, e Anexo I). As frações acima e a de C2 valem
+  # só para os trechos estaduais.
+  fracao_federal: 1.0
   # Cenários C1 a C5 (scripts/rodar_cenarios.py); razões de vazão das estações do CAMELS-BR v1.2
   # (release: camels_br_indices_vazao_pr.csv), regionalizadas por IDW das 5 estações mais próximas
   vazoes_estacoes: vazoes

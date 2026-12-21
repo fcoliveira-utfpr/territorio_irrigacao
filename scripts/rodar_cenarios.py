@@ -62,7 +62,7 @@ def rodar(m: Modelo, c: dict, ea: float, horas: float) -> pd.DataFrame:
     etc = m.etc(c["estat"], fase=c["fase"], mensal=c["mensal"])
     qu = m.qu_culturas(etc, ea, horas)
     a_int, qu_int, a_exp, qu_exp = m.areas_e_qu(qu, sucessao=c["sucessao"])
-    disp = oferta.disponibilidade(m.q95, m.r, c["oferta"], c["fracao"], c["f_res"])
+    disp = oferta.disponibilidade(m.q95, m.r, c["oferta"], m.fracao(c["fracao"]), c["f_res"])
     r = m.alocar(disp, a_int, qu_int, a_exp, qu_exp, reduzir=c["mensal"], rede=c["rede"])
     if not c["mensal"]:
         r = {k: v[:, 0] for k, v in r.items()}

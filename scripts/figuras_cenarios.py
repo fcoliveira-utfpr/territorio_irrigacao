@@ -34,7 +34,7 @@ from figuras_eixo2 import CMAP, GRADE, TINTA, TINTA2, barra, geometrias, moldura
 
 SAIDA = RAIZ / "figuras"
 LANG = "pt"
-EN = {'Cap. 7\n(publicado)': 'Chapter 7\n(published)', 'Área adicional irrigável (milhões de ha)': 'Additional irrigable area (Mha)', 'Q95 integral, T = 21 h': 'Full Q95, T = 21 h', 'C1\nQ95 integral': 'C1\nfull Q95', 'Intensificação (AAII)': 'Intensification (AAII)', 'Expansão sobre pastagem (AAIE)': 'Expansion over pasture (AAIE)', 'Total com': 'Total with', 'Demanda P80 com sucessão de culturas, alocação coerente na rede': 'P80 demand with crop succession, network-consistent allocation', 'C1, Q95 integral': 'C1, full Q95', 'milhões de ha': 'Mha', 'Área adicional irrigável (% da ottobacia)': 'Additional irrigable area (% of ottobasin)', 'Replicação: ETc média, média PAM das culturas': 'Replication, mean ETc, PAM mean of crops', 'Modelo aprimorado: ETc P80 do sistema com sucessão': 'Improved model, P80 ETc of the succession system', 'qu do sistema, P80 (L s⁻¹ ha⁻¹)': 'System qu, P80 (L s⁻¹ ha⁻¹)', 'Demanda por fase': 'Demand by phase', 'Demanda da fase, Q95 de todos os anos': 'Phase demand, all-years Q95', 'Demanda e Q95 da fase': 'Phase demand and phase Q95', 'AAII + AAIE (milhões de ha)': 'AAII + AAIE (Mha)', 'Área irrigável com 50% da Q95': 'Irrigable area with 50% of Q95', 'NC final': 'Final NC', 'Ottobacias (%)': 'Ottobasins (%)', 'Comprometimento da vazão de referência após a alocação': 'Commitment of the reference flow after allocation', 'Vigor baixo': 'Low vigour', 'Vigor médio': 'Medium vigour', 'Vigor alto ou sem dado': 'High vigour or no data', 'Expansão sobre pastagem (%)': 'Expansion over pasture (%)', 'Pastagem convertida, por vigor': 'Converted pasture by vigour', 'Percentil da demanda': 'Demand percentile', 'Limiar de ISNA': 'ISNA threshold', 'Limite de aptidão': 'Suitability groups', 'Regra do mosaico': 'Mosaic rule', 'Fração da Q95': 'Fraction of Q95', 'Fração reservada': 'Storage fraction', 'Índice total (ST)': 'Total index (ST)', 'Primeira ordem (S1)': 'First order (S1)', 'Índice de Sobol': 'Sobol index', 'Área adicional irrigável total': 'Total additional irrigable area', 'Amostras': 'Samples', 'Dez a fev (soja)': 'Dec to Feb (soybean)', 'Mar a mai (milho 2ª safra)': 'Mar to May (off-season maize)', 'Jun a ago (trigo, cana)': 'Jun to Aug (wheat, sugarcane)', 'Outros meses ou sem lavoura': 'Other months or no cropland', 'Mês de maior comprometimento no cenário C5 (50% da Q95 mensal)': 'Month of largest commitment in scenario C5 (50% of monthly Q95)', 'R0\nreplicação': 'R0\nreplication', 'R1\n+ sucessão': 'R1\n+ succession', 'R2\n+ demanda P80': 'R2\n+ P80 demand', 'C1\n+ alocação\ncoerente na rede': 'C1\n+ network-\nconsistent rule', 'C2\n50% Q95': 'C2\n50% Q95', 'C3\nQ7,10': 'C3\nQ7,10', 'C4\n50% Q95\n+ reservação': 'C4\n50% Q95\n+ storage', 'C5\n50% Q95\nmensal': 'C5\n50% Q95\nmonthly', 'Neutra': 'Neutral', 'Política fixa em C2 (50% da Q95, sem reservação)': 'Policy fixed at C2 (50% of Q95, no storage)'}
+EN = {'Cap. 7\n(publicado)': 'Chapter 7\n(published)', 'Área adicional irrigável (milhões de ha)': 'Additional irrigable area (Mha)', 'Q95 integral, T = 21 h': 'Full Q95, T = 21 h', 'C1\nQ95 integral': 'C1\nfull Q95', 'Intensificação (AAII)': 'Intensification (AAII)', 'Expansão sobre pastagem (AAIE)': 'Expansion over pasture (AAIE)', 'Total com': 'Total with', 'Demanda P80 com sucessão de culturas, alocação coerente na rede': 'P80 demand with crop succession, network-consistent allocation', 'C1, Q95 integral': 'C1, full Q95', 'milhões de ha': 'Mha', 'Área adicional irrigável (% da ottobacia)': 'Additional irrigable area (% of ottobasin)', 'Replicação: ETc média, média PAM das culturas': 'Replication, mean ETc, PAM mean of crops', 'Modelo aprimorado: ETc P80 do sistema com sucessão': 'Improved model, P80 ETc of the succession system', 'qu do sistema, P80 (L s⁻¹ ha⁻¹)': 'System qu, P80 (L s⁻¹ ha⁻¹)', 'Demanda por fase': 'Demand by phase', 'Demanda da fase, Q95 de todos os anos': 'Phase demand, all-years Q95', 'Demanda e Q95 da fase': 'Phase demand and phase Q95', 'AAII + AAIE (milhões de ha)': 'AAII + AAIE (Mha)', 'Área irrigável no C2 (Q95 50% estadual, 100% federal)': 'Irrigable area in C2 (Q95 50% state, 100% federal)', 'NC final': 'Final NC', 'Ottobacias (%)': 'Ottobasins (%)', 'Comprometimento da vazão de referência após a alocação': 'Commitment of the reference flow after allocation', 'Vigor baixo': 'Low vigour', 'Vigor médio': 'Medium vigour', 'Vigor alto ou sem dado': 'High vigour or no data', 'Expansão sobre pastagem (%)': 'Expansion over pasture (%)', 'Pastagem convertida, por vigor': 'Converted pasture by vigour', 'Percentil da demanda': 'Demand percentile', 'Limiar de ISNA': 'ISNA threshold', 'Limite de aptidão': 'Suitability groups', 'Regra do mosaico': 'Mosaic rule', 'Fração da Q95 estadual': 'State fraction of Q95', 'Fração reservada': 'Storage fraction', 'Índice total (ST)': 'Total index (ST)', 'Primeira ordem (S1)': 'First order (S1)', 'Índice de Sobol': 'Sobol index', 'Área adicional irrigável total': 'Total additional irrigable area', 'Amostras': 'Samples', 'Dez a fev (soja)': 'Dec to Feb (soybean)', 'Mar a mai (milho 2ª safra)': 'Mar to May (off-season maize)', 'Jun a ago (trigo, cana)': 'Jun to Aug (wheat, sugarcane)', 'Outros meses ou sem lavoura': 'Other months or no cropland', 'Mês de maior comprometimento no cenário C5 (Q95 mensal, 50% estadual, 100% federal)': 'Month of largest commitment in scenario C5 (monthly Q95, 50% state, 100% federal)', 'R0\nreplicação': 'R0\nreplication', 'R1\n+ sucessão': 'R1\n+ succession', 'R2\n+ demanda P80': 'R2\n+ P80 demand', 'C1\n+ alocação\ncoerente na rede': 'C1\n+ network-\nconsistent rule', 'C2\n50% Q95': 'C2\n50% Q95', 'C3\nQ7,10': 'C3\nQ7,10', 'C4\n50% Q95\n+ reservação': 'C4\n50% Q95\n+ storage', 'C5\n50% Q95\nmensal': 'C5\n50% Q95\nmonthly', 'Neutra': 'Neutral', 'Política fixa em C2 (50% da Q95 estadual, sem reservação)': 'Policy fixed at C2 (50% of state Q95, no storage)'}
 S1, S2, S3, CINZA = "#257de0", "#f47230", "#00b894", "#d9d9d9"
 NOME_CEN = {"R0": "R0\nreplicação", "R1": "R1\n+ sucessão", "R2": "R2\n+ demanda P80",
             "C1": "C1\n+ alocação\ncoerente na rede",
@@ -104,7 +104,8 @@ def fig14(s, cfg):
         ax.scatter(x, t, marker="_", s=420, color=TINTA, linewidths=1.6, zorder=3, label=tr("Total com") + f" T = {h} h")
     ax.set_xticks(x, [tr("C1\nQ95 integral")] + [tr(NOME_CEN[c]) for c in cen[1:]])
     ax.set_ylabel(tr("Área adicional irrigável (milhões de ha)"))
-    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    ax.set_ylim(top=ax.get_ylim()[1] * 1.25)
+    ax.legend(frameon=False, fontsize=8, loc="upper right", ncol=3)
     eixos_limpos(ax)
     ax.set_title(tr("Demanda P80 com sucessão de culturas, alocação coerente na rede") + f", T = {h0} h",
                  loc="left", fontsize=8, color=TINTA2)
@@ -183,7 +184,7 @@ def fig17(r, s, cfg):
     ax.set_ylabel(tr("AAII + AAIE (milhões de ha)"))
     ax.legend(frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=1)
     eixos_limpos(ax)
-    ax.set_title(tr("Área irrigável com 50% da Q95"), loc="left", fontsize=9)
+    ax.set_title(tr("Área irrigável no C2 (Q95 50% estadual, 100% federal)"), loc="left", fontsize=9)
     fig.savefig(SAIDA / "fig17_enso.png")
     plt.close(fig)
 
@@ -225,7 +226,7 @@ def fig18(s, cfg):
 def fig19(ind, am, nome="fig19_sobol.png", titulo="Área adicional irrigável total"):
     nomes = {"ea": "Ea", "horas": "T", "percentil": tr("Percentil da demanda"), "limiar": tr("Limiar de ISNA"),
              "kc_mult": "Kc", "cad_mult": "CAD", "iasr": tr("Limite de aptidão"), "mosaico": tr("Regra do mosaico"),
-             "fracao_q95": tr("Fração da Q95"), "f_reserv": tr("Fração reservada")}
+             "fracao_q95": tr("Fração da Q95 estadual"), "f_reserv": tr("Fração reservada")}
     t = ind[ind.saida == "aai_total_ha"].sort_values("ST")
     fig, axs = plt.subplots(1, 2, figsize=(9.5, 3.8), gridspec_kw={"width_ratios": [1.3, 1]})
     ax = axs[0]
@@ -275,7 +276,7 @@ def fig20(r, g, pr, cfg):
     moldura(ax, pr)
     leg = [Patch(color=c, label=k) for k, c in zip(grupos, cores)] + [Patch(color=CINZA, label=tr("Outros meses ou sem lavoura"))]
     ax.legend(handles=leg, frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, 0), ncol=2)
-    ax.set_title(tr("Mês de maior comprometimento no cenário C5 (50% da Q95 mensal)"), loc="left", fontsize=9)
+    ax.set_title(tr("Mês de maior comprometimento no cenário C5 (Q95 mensal, 50% estadual, 100% federal)"), loc="left", fontsize=9)
     fig.savefig(SAIDA / "fig20_mes_limitante.png")
     plt.close(fig)
 
@@ -303,7 +304,7 @@ def main():
     try:
         fig19(ler("sobol_fixa", "sobol_indices_politica_fixa.csv"),
               ler("sobol_amostras_fixa", "sobol_amostras_politica_fixa.parquet"),
-              "fig21_sobol_politica_fixa.png", "Política fixa em C2 (50% da Q95, sem reservação)")
+              "fig21_sobol_politica_fixa.png", "Política fixa em C2 (50% da Q95 estadual, sem reservação)")
     except Exception as e:      # noqa: BLE001
         print("sem Sobol com política fixa:", e)
     print("figuras 13 a 21 gravadas")

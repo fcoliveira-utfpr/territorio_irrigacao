@@ -9,9 +9,9 @@ M1  decomposição da diferença para o Cap. 7
     R0_terra     R0 sem limite de água (área de terra apta: lavoura e pastagem)
     base de terra antes e depois das restrições do Eixo 1
 M3  máximo de área por programação linear (SciPy HiGHS) contra a regra coerente e a do capítulo,
-    em C1 (Q95) e C2 (0,5 Q95): intensificação primeiro, depois expansão (mesma ordem do modelo)
-M5  potencial em ottobacias de trecho federal (dedominial da ANA) e de reservatório, e variantes de C2
-    com outra fração da Q95 nos trechos federais (0,7 e 1,0)
+    em C1 (Q95) e C2 (0,5 Q95 nos trechos estaduais, Q95 nos federais): intensificação primeiro, depois expansão (mesma ordem do modelo)
+M5  potencial em ottobacias de trecho federal (dedominial da ANA) e de reservatório, e C2 com outra
+    fração da Q95 nos trechos federais (0,5 e 0,7; a base é 1,0, Res. ANA 236/2024)
 
 Grava resultados/revisao_m1_m3_m5.csv.
 Uso: python scripts/analises_revisao.py
@@ -22,7 +22,6 @@ import sys
 import time
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
 import yaml
@@ -32,7 +31,7 @@ from scipy.optimize import linprog
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 sys.path.insert(0, str(RAIZ / "scripts"))
-from potirr import dados, oferta  # noqa: E402
+
 from potirr.modelo import Modelo  # noqa: E402
 from rodar_cenarios import ler  # noqa: E402
 
@@ -117,7 +116,7 @@ def main():
     qu = m.qu_culturas(m.etc("p80"), ea, h)
     a_int, qu_int, a_exp, qu_exp = m.areas_e_qu(qu, sucessao=True)
     for nome, fr in (("C1", 1.0), ("C2", 0.5)):
-        disp = fr * m.q95
+        disp = m.fracao(fr) * m.q95
         for regra in ("cap7", "consistente"):
             r = m.alocar(disp, a_int, qu_int, a_exp, qu_exp, rede=regra)
             ii, ie = r["aaii"][:, 0], r["aaie"][:, 0]
@@ -133,16 +132,11 @@ def main():
         reg("M3", f"{nome}_lp", ii, ie, otto_acima_disp_pct=exc, segundos=time.time() - t)
 
     # ---------------------------------------------------------------- M5
-    bal = gpd.read_file(dados.caminho(cfg["oferta"]["arquivo_balanco"]), layer=cfg["oferta"]["camada_balanco"],
-                        columns=["cotrecho", "dedominial", "nmres"], ignore_geometry=True)
-    bal["cotrecho"] = pd.to_numeric(bal["cotrecho"]).astype("int64")
-    bal = bal.drop_duplicates("cotrecho").set_index("cotrecho").reindex(m.df["cotrecho"])
-    fed = (bal["dedominial"] == "Federal").to_numpy()
-    res = bal["nmres"].fillna("").str.strip().ne("").to_numpy()
+    fed, res = m.fed, m.res
     print(f"     ottobacias de trecho federal: {fed.sum()} ({100 * fed.mean():.1f}%); de reservatório: {res.sum()}")
     regra = cfg["oferta"].get("regra_rede", "consistente")
     for af in (0.5, 0.7, 1.0):
-        disp = np.where(fed, af, 0.5) * m.q95
+        disp = m.fracao(0.5, af) * m.q95
         r = m.alocar(disp, a_int, qu_int, a_exp, qu_exp, rede=regra)
         ii, ie = r["aaii"][:, 0], r["aaie"][:, 0]
         tot = ii + ie
