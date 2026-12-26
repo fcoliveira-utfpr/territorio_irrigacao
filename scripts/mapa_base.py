@@ -38,7 +38,7 @@ RIOS_NOME = {"Rio Paraná": ("Paraná", (-54.4, -24.3)), "Rio Paranapanema": ("P
              "Rio Itararé": ("Itararé", (-49.5, -23.75))}
 
 TERRA, VIZINHO, MAR, LINHA, TEXTO = "#f4f4f2", "#e6e6e3", "#dcebf7", "#8c8c8c", "#5b5b5b"
-RIO, PR_BORDA = "#2b6cb0", "#3a3a3a"
+RIO, PR_BORDA = "#14305c", "#3a3a3a"
 HALO = [pe.withStroke(linewidth=2.2, foreground="white")]
 
 
@@ -155,7 +155,7 @@ def encarte(fig, ax, pos=(0.0, 0.0, 0.25, 0.30)):
     ins.set_facecolor(MAR)
     paises().plot(ax=ins, color=TERRA, edgecolor=LINHA, linewidth=0.3)
     brasil_ufs().plot(ax=ins, color="#d5d5d0", edgecolor="white", linewidth=0.3)
-    parana().plot(ax=ins, color="#c0392b", linewidth=0)
+    parana().plot(ax=ins, color="#14305c", linewidth=0)
     ins.set_xlim(-75, -33)
     ins.set_ylim(-35, 6)
     ins.set_aspect(1 / np.cos(np.radians(-15)))
